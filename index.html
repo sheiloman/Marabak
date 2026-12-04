@@ -1021,9 +1021,9 @@
                     // Isi input form modal
                     document.getElementById('cfg-store-name').value = storeInfo.name;
                     document.getElementById('cfg-store-address').value = storeInfo.address;
-                    document.getElementById('cfg-api-key').value = cfg.apiKey || '';
-                    document.getElementById('cfg-db-url').value = cfg.databaseURL || '';
-                    document.getElementById('cfg-project-id').value = cfg.projectId || '';
+                    document.getElementById('cfg-api-key').value = cfg.apiKey || 'AIzaSyBGfDhWzwKcjkrlnOxw-zr_dQNUzyAeTIQ';
+                    document.getElementById('cfg-db-url').value = cfg.databaseURL || 'https://kasir-9ff5f-default-rtdb.asia-southeast1.firebasedatabase.app';
+                    document.getElementById('cfg-project-id').value = cfg.projectId || 'kasir-9ff5f';
 
                     if (cfg.databaseURL) {
                         connectToFirebase(cfg);
