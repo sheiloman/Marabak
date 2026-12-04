@@ -1905,9 +1905,9 @@
         function saveFirebaseConfig() {
             const storeName = document.getElementById('cfg-store-name').value.trim() || 'MARTABAK PRO SPECIAL';
             const storeAddress = document.getElementById('cfg-store-address').value.trim() || 'Jl. Kuliner Nusantara No. 99';
-            const apiKey = document.getElementById('cfg-api-key').value.trim();
-            const databaseURL = document.getElementById('cfg-db-url').value.trim();
-            const projectId = document.getElementById('cfg-project-id').value.trim();
+            const apiKey = document.getElementById('cfg-api-key').value.trim() || 'AIzaSyBGfDhWzwKcjkrlnOxw-zr_dQNUzyAeTIQ';
+            const databaseURL = document.getElementById('cfg-db-url').value.trim() || 'https://kasir-9ff5f-default-rtdb.asia-southeast1.firebasedatabase.app';
+            const projectId = document.getElementById('cfg-project-id').value.trim() || 'kasir-9ff5f';
 
             storeInfo.name = storeName;
             storeInfo.address = storeAddress;
