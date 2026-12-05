@@ -1,0 +1,1858 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Pembukuan Ayesha — Martabak Telur & Terang Bulan</title>
+  <!-- Memuat Tailwind CSS via CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Memuat Font Inter & JetBrains Mono untuk angka dan struk -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;600;700&display=swap" rel="stylesheet" />
+
+  <script>
+    // Konfigurasi tema hangat khas kuliner martabak (karamel, cokelat panggang, krem hangat)
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', 'sans-serif'],
+            mono: ['JetBrains Mono', 'monospace'],
+          },
+          colors: {
+            ayesha: {
+              50: '#FFFBF5',
+              100: '#FEF3E2',
+              200: '#FDE2BA',
+              300: '#F9C582',
+              400: '#F39E43',
+              500: '#EA7E1E',
+              600: '#D46213',
+              700: '#B04A12',
+              800: '#8E3B16',
+              900: '#4A1E0E',
+              950: '#2A0F06',
+            }
+          }
+        }
+      }
+    };
+  </script>
+
+  <style>
+    /* Pengaturan dasar layar */
+    body {
+      background-color: #FFFBF5;
+      color: #2A0F06;
+      overflow-x: hidden;
+    }
+
+    /* Animasi halus indikator realtime */
+    @keyframes pulseDot {
+      0%, 100% { transform: scale(1); opacity: 1; }
+      50% { transform: scale(1.25); opacity: 0.7; }
+    }
+    .realtime-dot {
+      animation: pulseDot 2s infinite ease-in-out;
+    }
+
+    /* Gaya khusus area struk thermal di layar */
+    .receipt-paper {
+      font-family: 'JetBrains Mono', 'Courier New', monospace;
+      background: #FFFFFF;
+      color: #111111;
+      border-top: 6px dashed #D46213;
+      border-bottom: 6px dashed #D46213;
+      box-shadow: 0 12px 30px -10px rgba(74, 30, 14, 0.14);
+    }
+
+    /* Gaya cetak (@media print) agar hanya struk belanja yang tercetak dengan rapi */
+    @media print {
+      @page {
+        margin: 4mm;
+      }
+
+      body * {
+        visibility: hidden !important;
+      }
+
+      #print-receipt-section,
+      #print-receipt-section * {
+        visibility: visible !important;
+      }
+
+      #print-receipt-section {
+        position: fixed !important;
+        left: 0 !important;
+        top: 0 !important;
+        width: 100% !important;
+        max-width: none !important;
+        margin: 0 !important;
+        padding: 0 !important;
+        background: #FFFFFF !important;
+        box-shadow: none !important;
+        border: none !important;
+      }
+
+      .receipt-print-box {
+        width: 76mm !important; /* Pas untuk printer thermal 80mm & 58mm */
+        max-width: 100% !important;
+        margin: 0 auto !important;
+        padding: 2mm 0 !important;
+        font-family: 'Courier New', Courier, monospace !important;
+        font-size: 11px !important;
+        line-height: 1.35 !important;
+        color: #000000 !important;
+        font-weight: 700 !important;
+        border: none !important;
+        box-shadow: none !important;
+      }
+
+      .no-print {
+        display: none !important;
+      }
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+  <!-- Toast Notifikasi / Banner Pesan (tanpa alert bawaan browser) -->
+  <div id="toast-container" class="fixed bottom-4 right-4 z-50 flex flex-col gap-2 max-w-sm w-full px-4 sm:px-0 pointer-events-none no-print"></div>
+
+  <!-- Header Aplikasi -->
+  <header class="sticky top-0 z-30 bg-ayesha-950 text-ayesha-50 border-b border-ayesha-800/80 shadow-md no-print">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-3.5">
+      <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+        <!-- Identitas Brand -->
+        <div class="flex items-center gap-3">
+          <div class="w-11 h-11 rounded-2xl bg-gradient-to-br from-ayesha-400 via-ayesha-500 to-ayesha-700 flex items-center justify-center shadow-lg shadow-ayesha-950/50 shrink-0">
+            <!-- Ikon Martabak SVG -->
+            <svg class="w-6 h-6 text-white" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <circle cx="12" cy="12" r="9"></circle>
+              <circle cx="9" cy="10" r="1.2" fill="currentColor"></circle>
+              <circle cx="15" cy="10" r="1.2" fill="currentColor"></circle>
+              <circle cx="12" cy="14.5" r="1.5" fill="currentColor"></circle>
+              <path d="M7.5 15.5c1.2 1.2 2.8 1.8 4.5 1.8s3.3-.6 4.5-1.8"></path>
+            </svg>
+          </div>
+          <div>
+            <div class="flex items-center gap-2 flex-wrap">
+              <h1 class="text-lg sm:text-xl font-extrabold tracking-tight text-white">Pembukuan Ayesha</h1>
+              <span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-emerald-500/20 text-emerald-300 border border-emerald-400/30">
+                <span class="w-2 h-2 rounded-full bg-emerald-400 realtime-dot"></span>
+                <span id="realtime-status-text">Realtime Tersimpan</span>
+              </span>
+            </div>
+            <p class="text-xs text-ayesha-200/80">Martabak Telur &amp; Terang Bulan • Sinkronisasi Otomatis</p>
+          </div>
+        </div>
+
+        <!-- Waktu Realtime & Aksi Cepat -->
+        <div class="flex items-center justify-between sm:justify-end gap-3 text-xs">
+          <div class="bg-ayesha-900/90 border border-ayesha-800 rounded-xl px-3 py-2 text-left sm:text-right">
+            <div id="live-date" class="text-ayesha-300 font-medium">Memuat tanggal...</div>
+            <div id="live-clock" class="font-mono text-sm font-bold text-white">--:--:-- WIB</div>
+          </div>
+          <button
+            type="button"
+            id="btn-reset-demo"
+            title="Muat ulang data contoh awal"
+            class="px-3 py-2 rounded-xl bg-ayesha-900 hover:bg-ayesha-800 text-ayesha-200 border border-ayesha-700/70 transition font-medium cursor-pointer"
+          >
+            Data Contoh
+          </button>
+        </div>
+      </div>
+
+      <!-- Navigasi Tab Utama (Responsif Mobile & Desktop) -->
+      <nav class="mt-3.5 flex items-center gap-2 overflow-x-auto pb-1" aria-label="Navigasi Utama">
+        <button
+          type="button"
+          data-tab="dashboard"
+          class="tab-btn active-tab flex items-center gap-2 px-4 py-2 rounded-xl text-sm font-semibold transition whitespace-nowrap cursor-pointer bg-ayesha-500 text-white shadow"
+        >
+          <span>📊</span>
+          <span>Dashboard &amp; Rekap</span>
+        </button>
+        <button
+          type="button"
+          data-tab="transaksi"
+          class="tab-btn flex items-center gap-2 px-4 py-2 rounded-xl text-sm font-semibold transition whitespace-nowrap cursor-pointer text-ayesha-200 hover:bg-ayesha-900"
+        >
+          <span>🧾</span>
+          <span>Catat Transaksi</span>
+        </button>
+        <button
+          type="button"
+          data-tab="belanja"
+          class="tab-btn flex items-center gap-2 px-4 py-2 rounded-xl text-sm font-semibold transition whitespace-nowrap cursor-pointer text-ayesha-200 hover:bg-ayesha-900"
+        >
+          <span>🛒</span>
+          <span>Daftar Belanja &amp; Struk</span>
+          <span id="shopping-badge" class="ml-1 px-2 py-0.5 text-xs rounded-full bg-ayesha-800 text-ayesha-200 font-mono">0</span>
+        </button>
+      </nav>
+    </div>
+  </header>
+
+  <!-- Konten Utama -->
+  <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-6">
+
+    <!-- ==================== VIEW 1: DASHBOARD & REKAP ==================== -->
+    <section id="view-dashboard" class="space-y-6">
+      <!-- Kartu Ringkasan Realtime Hari Ini -->
+      <div class="grid grid-cols-1 md:grid-cols-3 gap-4 sm:gap-5">
+        <!-- Pemasukan Hari Ini -->
+        <div class="bg-white rounded-2xl p-5 border border-ayesha-200/80 shadow-sm hover:shadow-md transition">
+          <div class="flex items-center justify-between mb-3">
+            <span class="text-sm font-semibold text-ayesha-800">Pemasukan Hari Ini</span>
+            <span class="w-9 h-9 rounded-xl bg-emerald-100 text-emerald-700 flex items-center justify-center text-lg font-bold">↑</span>
+          </div>
+          <div id="today-income" class="text-2xl sm:text-3xl font-extrabold font-mono text-emerald-700 tracking-tight">Rp 0</div>
+          <p id="today-income-count" class="text-xs text-stone-500 mt-1.5">0 transaksi penjualan hari ini</p>
+        </div>
+
+        <!-- Pengeluaran Hari Ini -->
+        <div class="bg-white rounded-2xl p-5 border border-ayesha-200/80 shadow-sm hover:shadow-md transition">
+          <div class="flex items-center justify-between mb-3">
+            <span class="text-sm font-semibold text-ayesha-800">Pengeluaran Hari Ini</span>
+            <span class="w-9 h-9 rounded-xl bg-rose-100 text-rose-700 flex items-center justify-center text-lg font-bold">↓</span>
+          </div>
+          <div id="today-expense" class="text-2xl sm:text-3xl font-extrabold font-mono text-rose-700 tracking-tight">Rp 0</div>
+          <p id="today-expense-count" class="text-xs text-stone-500 mt-1.5">0 transaksi belanja/operasional hari ini</p>
+        </div>
+
+        <!-- Laba Bersih Realtime (Hari Ini) -->
+        <div class="bg-gradient-to-br from-ayesha-900 via-ayesha-800 to-ayesha-950 text-white rounded-2xl p-5 shadow-md">
+          <div class="flex items-center justify-between mb-3">
+            <span class="text-sm font-semibold text-ayesha-200">Laba Bersih Hari Ini</span>
+            <span class="w-9 h-9 rounded-xl bg-ayesha-500/25 text-ayesha-300 flex items-center justify-center text-lg font-bold">💰</span>
+          </div>
+          <div id="today-profit" class="text-2xl sm:text-3xl font-extrabold font-mono text-ayesha-300 tracking-tight">Rp 0</div>
+          <p id="today-profit-note" class="text-xs text-ayesha-200/80 mt-1.5">Dihitung realtime (Pemasukan - Pengeluaran)</p>
+        </div>
+      </div>
+
+      <!-- Panel Rekap Periode: Harian, Bulanan, Tahunan -->
+      <div class="bg-white rounded-2xl p-5 sm:p-6 border border-ayesha-200/80 shadow-sm space-y-5">
+        <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4 border-b border-ayesha-100 pb-4">
+          <div>
+            <h2 class="text-lg font-bold text-ayesha-950">Rekap Keuangan Periode</h2>
+            <p class="text-xs sm:text-sm text-stone-600">Pantau performa penjualan martabak telur &amp; terang bulan secara Harian, Bulanan, atau Tahunan.</p>
+          </div>
+
+          <!-- Switcher Mode Periode & Pemilih Tanggal/Bulan/Tahun -->
+          <div class="flex flex-wrap items-center gap-2.5">
+            <div class="inline-flex rounded-xl bg-ayesha-100 p-1 border border-ayesha-200">
+              <button type="button" data-period="harian" class="period-btn px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-semibold bg-ayesha-600 text-white shadow-sm cursor-pointer transition">Harian</button>
+              <button type="button" data-period="bulanan" class="period-btn px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-semibold text-ayesha-900 hover:bg-ayesha-200/70 cursor-pointer transition">Bulanan</button>
+              <button type="button" data-period="tahunan" class="period-btn px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-semibold text-ayesha-900 hover:bg-ayesha-200/70 cursor-pointer transition">Tahunan</button>
+            </div>
+
+            <!-- Input pilih tanggal (Harian) -->
+            <input
+              type="date"
+              id="filter-period-date"
+              class="px-3 py-2 rounded-xl border border-ayesha-300 bg-ayesha-50 text-sm font-medium text-ayesha-950 focus:outline-none focus:ring-2 focus:ring-ayesha-500"
+            />
+
+            <!-- Input pilih bulan (Bulanan) -->
+            <input
+              type="month"
+              id="filter-period-month"
+              class="hidden px-3 py-2 rounded-xl border border-ayesha-300 bg-ayesha-50 text-sm font-medium text-ayesha-950 focus:outline-none focus:ring-2 focus:ring-ayesha-500"
+            />
+
+            <!-- Input pilih tahun (Tahunan) -->
+            <select
+              id="filter-period-year"
+              class="hidden px-3 py-2 rounded-xl border border-ayesha-300 bg-ayesha-50 text-sm font-medium text-ayesha-950 focus:outline-none focus:ring-2 focus:ring-ayesha-500"
+            ></select>
+          </div>
+        </div>
+
+        <!-- Ringkasan Angka Periode Terpilih -->
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+          <div class="p-4 rounded-xl bg-emerald-50/70 border border-emerald-200/70">
+            <div class="text-xs font-semibold text-emerald-800 uppercase tracking-wider">Total Pemasukan (<span class="period-label">Harian</span>)</div>
+            <div id="period-income" class="text-xl sm:text-2xl font-bold font-mono text-emerald-700 mt-1">Rp 0</div>
+          </div>
+          <div class="p-4 rounded-xl bg-rose-50/70 border border-rose-200/70">
+            <div class="text-xs font-semibold text-rose-800 uppercase tracking-wider">Total Pengeluaran (<span class="period-label">Harian</span>)</div>
+            <div id="period-expense" class="text-xl sm:text-2xl font-bold font-mono text-rose-700 mt-1">Rp 0</div>
+          </div>
+          <div class="p-4 rounded-xl bg-ayesha-50 border border-ayesha-200">
+            <div class="text-xs font-semibold text-ayesha-900 uppercase tracking-wider">Laba Bersih (<span class="period-label">Harian</span>)</div>
+            <div id="period-profit" class="text-xl sm:text-2xl font-bold font-mono text-ayesha-700 mt-1">Rp 0</div>
+          </div>
+        </div>
+
+        <!-- Rincian Per Kategori pada Periode Terpilih -->
+        <div>
+          <h3 class="text-sm font-bold text-ayesha-900 mb-3">Rincian Berdasarkan Kategori Usaha Martabak</h3>
+          <div id="category-breakdown" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3"></div>
+        </div>
+      </div>
+
+      <!-- Cuplikan Riwayat Transaksi Terbaru di Dashboard -->
+      <div class="bg-white rounded-2xl p-5 sm:p-6 border border-ayesha-200/80 shadow-sm">
+        <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 mb-4">
+          <div>
+            <h2 class="text-lg font-bold text-ayesha-950">Transaksi Terbaru</h2>
+            <p class="text-xs text-stone-500">Menampilkan aktivitas terbaru yang tersimpan realtime.</p>
+          </div>
+          <div class="flex items-center gap-2">
+            <button type="button" id="btn-go-transaksi" class="px-3.5 py-2 rounded-xl bg-ayesha-500 hover:bg-ayesha-600 text-white text-xs sm:text-sm font-semibold transition cursor-pointer">
+              + Tambah Transaksi
+            </button>
+            <button type="button" id="btn-export-csv-dash" class="px-3.5 py-2 rounded-xl bg-ayesha-100 hover:bg-ayesha-200 text-ayesha-900 text-xs sm:text-sm font-semibold transition cursor-pointer">
+              Ekspor CSV
+            </button>
+          </div>
+        </div>
+        <div id="dashboard-recent-list" class="divide-y divide-ayesha-100"></div>
+      </div>
+    </section>
+
+    <!-- ==================== VIEW 2: PENCATATAN TRANSAKSI REALTIME ==================== -->
+    <section id="view-transaksi" class="hidden space-y-6">
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+        <!-- Kolom Kiri: Form Pencatatan Transaksi -->
+        <div class="lg:col-span-5 bg-white rounded-2xl p-5 sm:p-6 border border-ayesha-200/80 shadow-sm h-fit">
+          <h2 class="text-lg font-bold text-ayesha-950 mb-1">Catat Transaksi Baru</h2>
+          <p class="text-xs text-stone-500 mb-4">Pilih jenis transaksi, kategori cepat martabak, lalu simpan.</p>
+
+          <form id="transaction-form" class="space-y-4">
+            <!-- Jenis Transaksi -->
+            <div>
+              <label class="block text-xs font-bold uppercase tracking-wider text-ayesha-900 mb-2">Jenis Transaksi</label>
+              <div class="grid grid-cols-2 gap-2.5">
+                <button
+                  type="button"
+                  id="type-pemasukan-btn"
+                  data-type="pemasukan"
+                  class="tx-type-btn py-2.5 px-3 rounded-xl font-semibold text-sm border-2 border-emerald-600 bg-emerald-600 text-white transition cursor-pointer"
+                >
+                  + Pemasukan
+                </button>
+                <button
+                  type="button"
+                  id="type-pengeluaran-btn"
+                  data-type="pengeluaran"
+                  class="tx-type-btn py-2.5 px-3 rounded-xl font-semibold text-sm border border-stone-300 bg-white text-stone-700 hover:bg-rose-50 transition cursor-pointer"
+                >
+                  - Pengeluaran
+                </button>
+              </div>
+              <input type="hidden" id="tx-type" value="pemasukan" />
+            </div>
+
+            <!-- Kategori Cepat -->
+            <div>
+              <label for="tx-category" class="block text-xs font-bold uppercase tracking-wider text-ayesha-900 mb-1.5">Kategori Cepat</label>
+              <select
+                id="tx-category"
+                class="w-full px-3.5 py-2.5 rounded-xl border border-ayesha-300 bg-ayesha-50/60 text-sm font-medium text-ayesha-950 focus:outline-none focus:ring-2 focus:ring-ayesha-500"
+              ></select>
+
+              <!-- Tombol Pill Cepat sesuai jenis -->
+              <div id="quick-category-pills" class="flex flex-wrap gap-1.5 mt-2"></div>
+            </div>
+
+            <!-- Nominal Rupiah -->
+            <div>
+              <label for="tx-amount" class="block text-xs font-bold uppercase tracking-wider text-ayesha-900 mb-1.5">Nominal (Rp)</label>
+              <input
+                type="number"
+                id="tx-amount"
+                min="100"
+                step="100"
+                placeholder="Contoh: 45000"
+                required
+                class="w-full px-3.5 py-2.5 rounded-xl border border-ayesha-300 bg-white font-mono text-base font-bold text-ayesha-950 focus:outline-none focus:ring-2 focus:ring-ayesha-500"
+              />
+              <!-- Tombol Nominal Cepat -->
+              <div class="flex flex-wrap gap-1.5 mt-2">
+                <button type="button" data-nominal="20000" class="quick-nom-btn px-2.5 py-1 rounded-lg bg-ayesha-100 hover:bg-ayesha-200 text-xs font-mono font-semibold text-ayesha-900 cursor-pointer">+20rb</button>
+                <button type="button" data-nominal="35000" class="quick-nom-btn px-2.5 py-1 rounded-lg bg-ayesha-100 hover:bg-ayesha-200 text-xs font-mono font-semibold text-ayesha-900 cursor-pointer">+35rb</button>
+                <button type="button" data-nominal="50000" class="quick-nom-btn px-2.5 py-1 rounded-lg bg-ayesha-100 hover:bg-ayesha-200 text-xs font-mono font-semibold text-ayesha-900 cursor-pointer">+50rb</button>
+                <button type="button" data-nominal="100000" class="quick-nom-btn px-2.5 py-1 rounded-lg bg-ayesha-100 hover:bg-ayesha-200 text-xs font-mono font-semibold text-ayesha-900 cursor-pointer">+100rb</button>
+              </div>
+            </div>
+
+            <!-- Tanggal & Waktu -->
+            <div>
+              <label for="tx-datetime" class="block text-xs font-bold uppercase tracking-wider text-ayesha-900 mb-1.5">Tanggal &amp; Jam</label>
+              <input
+                type="datetime-local"
+                id="tx-datetime"
+                required
+                class="w-full px-3.5 py-2.5 rounded-xl border border-ayesha-300 bg-white text-sm text-ayesha-950 focus:outline-none focus:ring-2 focus:ring-ayesha-500"
+              />
+            </div>
+
+            <!-- Catatan / Keterangan -->
+            <div>
+              <label for="tx-note" class="block text-xs font-bold uppercase tracking-wider text-ayesha-900 mb-1.5">Keterangan / Pesanan</label>
+              <input
+                type="text"
+                id="tx-note"
+                placeholder="Contoh: 2 Martabak Telur Sapi + 1 Terang Bulan Keju Cokelat"
+                class="w-full px-3.5 py-2.5 rounded-xl border border-ayesha-300 bg-white text-sm text-ayesha-950 focus:outline-none focus:ring-2 focus:ring-ayesha-500"
+              />
+            </div>
+
+            <button
+              type="submit"
+              class="w-full py-3 px-4 rounded-xl bg-gradient-to-r from-ayesha-500 to-ayesha-600 hover:from-ayesha-600 hover:to-ayesha-700 text-white font-bold text-sm shadow-md shadow-ayesha-500/25 transition cursor-pointer"
+            >
+              Simpan Transaksi Realtime
+            </button>
+          </form>
+        </div>
+
+        <!-- Kolom Kanan: Riwayat Transaksi Lengkap, Filter & Ekspor CSV -->
+        <div class="lg:col-span-7 bg-white rounded-2xl p-5 sm:p-6 border border-ayesha-200/80 shadow-sm space-y-4">
+          <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 border-b border-ayesha-100 pb-4">
+            <div>
+              <h2 class="text-lg font-bold text-ayesha-950">Riwayat Transaksi</h2>
+              <p id="tx-summary-count" class="text-xs text-stone-500">0 transaksi ditampilkan</p>
+            </div>
+            <button
+              type="button"
+              id="btn-export-csv"
+              class="inline-flex items-center justify-center gap-2 px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs sm:text-sm font-semibold shadow-sm transition cursor-pointer"
+            >
+              <span>⬇️</span>
+              <span>Ekspor CSV</span>
+            </button>
+          </div>
+
+          <!-- Bar Filter Pencarian, Jenis & Kategori -->
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+            <input
+              type="text"
+              id="tx-search"
+              placeholder="Cari keterangan/kategori..."
+              class="px-3 py-2 rounded-xl border border-ayesha-200 bg-ayesha-50/50 text-xs sm:text-sm focus:outline-none focus:ring-2 focus:ring-ayesha-500"
+            />
+            <select
+              id="tx-filter-type"
+              class="px-3 py-2 rounded-xl border border-ayesha-200 bg-ayesha-50/50 text-xs sm:text-sm font-medium focus:outline-none focus:ring-2 focus:ring-ayesha-500"
+            >
+              <option value="all">Semua Jenis</option>
+              <option value="pemasukan">Hanya Pemasukan</option>
+              <option value="pengeluaran">Hanya Pengeluaran</option>
+            </select>
+            <select
+              id="tx-filter-category"
+              class="px-3 py-2 rounded-xl border border-ayesha-200 bg-ayesha-50/50 text-xs sm:text-sm font-medium focus:outline-none focus:ring-2 focus:ring-ayesha-500"
+            >
+              <option value="all">Semua Kategori</option>
+            </select>
+          </div>
+
+          <!-- Daftar Transaksi -->
+          <div id="transaction-list" class="space-y-2.5 max-h-[540px] overflow-y-auto pr-1"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== VIEW 3: DAFTAR BELANJA BAHAN BAKU & STRUK ==================== -->
+    <section id="view-belanja" class="hidden space-y-6">
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+
+        <!-- Kolom Kiri: Form & Daftar Belanja Interaktif -->
+        <div class="lg:col-span-7 bg-white rounded-2xl p-5 sm:p-6 border border-ayesha-200/80 shadow-sm space-y-5 no-print">
+          <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 border-b border-ayesha-100 pb-4">
+            <div>
+              <h2 class="text-lg font-bold text-ayesha-950">Daftar Belanja Bahan Baku</h2>
+              <p class="text-xs sm:text-sm text-stone-600">Tambah bahan martabak, centang yang sudah dibeli, dan hitung estimasi belanja otomatis.</p>
+            </div>
+            <button
+              type="button"
+              id="btn-clear-checked"
+              class="px-3 py-1.5 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 text-xs font-semibold transition cursor-pointer self-start sm:self-auto"
+            >
+              Hapus Tercentang
+            </button>
+          </div>
+
+          <!-- Form Tambah Item Belanja -->
+          <form id="shopping-form" class="bg-ayesha-50/80 border border-ayesha-200/80 rounded-2xl p-4 space-y-3">
+            <div class="grid grid-cols-1 sm:grid-cols-12 gap-3">
+              <div class="sm:col-span-5">
+                <label for="shop-name" class="block text-xs font-bold text-ayesha-900 mb-1">Nama Bahan</label>
+                <input
+                  type="text"
+                  id="shop-name"
+                  placeholder="Contoh: Telur Bebek / Keju Cheddar"
+                  required
+                  class="w-full px-3 py-2 rounded-xl border border-ayesha-300 bg-white text-sm focus:outline-none focus:ring-2 focus:ring-ayesha-500"
+                />
+              </div>
+              <div class="sm:col-span-2">
+                <label for="shop-qty" class="block text-xs font-bold text-ayesha-900 mb-1">Jumlah</label>
+                <input
+                  type="number"
+                  id="shop-qty"
+                  min="0.1"
+                  step="any"
+                  value="1"
+                  required
+                  class="w-full px-3 py-2 rounded-xl border border-ayesha-300 bg-white font-mono text-sm focus:outline-none focus:ring-2 focus:ring-ayesha-500"
+                />
+              </div>
+              <div class="sm:col-span-2">
+                <label for="shop-unit" class="block text-xs font-bold text-ayesha-900 mb-1">Satuan</label>
+                <select
+                  id="shop-unit"
+                  class="w-full px-2.5 py-2 rounded-xl border border-ayesha-300 bg-white text-sm font-medium focus:outline-none focus:ring-2 focus:ring-ayesha-500"
+                >
+                  <option value="kg">kg</option>
+                  <option value="bks">bks</option>
+                  <option value="liter">liter</option>
+                  <option value="butir">butir</option>
+                  <option value="kaleng">kaleng</option>
+                  <option value="pcs">pcs</option>
+                  <option value="tabung">tabung</option>
+                </select>
+              </div>
+              <div class="sm:col-span-3">
+                <label for="shop-price" class="block text-xs font-bold text-ayesha-900 mb-1">Est. Harga (Rp)</label>
+                <input
+                  type="number"
+                  id="shop-price"
+                  min="0"
+                  step="100"
+                  placeholder="28000"
+                  required
+                  class="w-full px-3 py-2 rounded-xl border border-ayesha-300 bg-white font-mono text-sm focus:outline-none focus:ring-2 focus:ring-ayesha-500"
+                />
+              </div>
+            </div>
+
+            <!-- Preset Bahan Martabak Cepat -->
+            <div class="flex flex-wrap items-center gap-1.5 pt-1">
+              <span class="text-[11px] font-semibold text-ayesha-800 mr-1">Cepat tambah:</span>
+              <button type="button" data-preset="Tepung Terigu Protein Sedang|5|kg|55000" class="preset-shop-btn px-2.5 py-1 rounded-lg bg-white hover:bg-ayesha-100 border border-ayesha-200 text-xs font-medium text-ayesha-900 cursor-pointer">+ Terigu 5kg</button>
+              <button type="button" data-preset="Telur Ayam / Bebek|2|kg|56000" class="preset-shop-btn px-2.5 py-1 rounded-lg bg-white hover:bg-ayesha-100 border border-ayesha-200 text-xs font-medium text-ayesha-900 cursor-pointer">+ Telur 2kg</button>
+              <button type="button" data-preset="Minyak Goreng|2|liter|36000" class="preset-shop-btn px-2.5 py-1 rounded-lg bg-white hover:bg-ayesha-100 border border-ayesha-200 text-xs font-medium text-ayesha-900 cursor-pointer">+ Minyak 2L</button>
+              <button type="button" data-preset="Keju & Susu Kental Manis|2|bks|42000" class="preset-shop-btn px-2.5 py-1 rounded-lg bg-white hover:bg-ayesha-100 border border-ayesha-200 text-xs font-medium text-ayesha-900 cursor-pointer">+ Keju/SKM</button>
+              <button type="button" data-preset="Box Martabak & Plastik|1|bks|35000" class="preset-shop-btn px-2.5 py-1 rounded-lg bg-white hover:bg-ayesha-100 border border-ayesha-200 text-xs font-medium text-ayesha-900 cursor-pointer">+ Box Kemasan</button>
+            </div>
+
+            <div class="flex justify-end pt-1">
+              <button
+                type="submit"
+                class="w-full sm:w-auto px-5 py-2.5 rounded-xl bg-ayesha-600 hover:bg-ayesha-700 text-white text-sm font-bold shadow transition cursor-pointer"
+              >
+                + Tambah ke Daftar Belanja
+              </button>
+            </div>
+          </form>
+
+          <!-- Daftar Item Belanja -->
+          <div id="shopping-list" class="space-y-2.5"></div>
+
+          <!-- Ringkasan Estimasi Total Belanja -->
+          <div class="rounded-2xl bg-ayesha-950 text-white p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+            <div>
+              <div class="text-xs uppercase tracking-wider text-ayesha-300 font-semibold">Total Estimasi Belanja</div>
+              <div id="shopping-progress-text" class="text-xs text-ayesha-200/80 mt-0.5">0 dari 0 item tercentang</div>
+            </div>
+            <div id="shopping-total-estimate" class="text-2xl font-extrabold font-mono text-ayesha-300">Rp 0</div>
+          </div>
+        </div>
+
+        <!-- Kolom Kanan: Pratinjau & Cetak Struk Belanja (80mm / 58mm) -->
+        <div id="print-receipt-section" class="lg:col-span-5 space-y-4">
+          <!-- Tombol Aksi Cetak / Salin / Unduh Struk (disembunyikan saat print) -->
+          <div class="bg-white rounded-2xl p-4 border border-ayesha-200/80 shadow-sm space-y-3 no-print">
+            <div class="flex items-center justify-between gap-2">
+              <div>
+                <h2 class="text-base font-bold text-ayesha-950">Cetak Struk Belanja</h2>
+                <p class="text-xs text-stone-500">Format thermal 80mm / 58mm siap cetak.</p>
+              </div>
+              <select
+                id="receipt-paper-size"
+                class="px-2.5 py-1.5 rounded-xl border border-ayesha-300 bg-ayesha-50 text-xs font-bold text-ayesha-900 focus:outline-none"
+              >
+                <option value="80mm">Thermal 80mm</option>
+                <option value="58mm">Thermal 58mm</option>
+              </select>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
+              <button
+                type="button"
+                id="btn-print-receipt"
+                class="sm:col-span-3 py-2.5 px-4 rounded-xl bg-gradient-to-r from-ayesha-600 to-ayesha-700 hover:from-ayesha-700 hover:to-ayesha-800 text-white font-bold text-sm shadow flex items-center justify-center gap-2 transition cursor-pointer"
+              >
+                <span>🖨️</span>
+                <span>Cetak Struk Belanja</span>
+              </button>
+              <button
+                type="button"
+                id="btn-copy-receipt"
+                class="sm:col-span-2 py-2 px-3 rounded-xl bg-ayesha-100 hover:bg-ayesha-200 text-ayesha-950 font-semibold text-xs flex items-center justify-center gap-1.5 transition cursor-pointer"
+              >
+                <span>📋</span>
+                <span>Salin Teks Struk</span>
+              </button>
+              <button
+                type="button"
+                id="btn-download-receipt"
+                class="sm:col-span-1 py-2 px-3 rounded-xl bg-stone-100 hover:bg-stone-200 text-stone-800 font-semibold text-xs flex items-center justify-center gap-1.5 transition cursor-pointer"
+              >
+                <span>📄</span>
+                <span>.TXT</span>
+              </button>
+            </div>
+          </div>
+
+          <!-- Kertas Struk Thermal -->
+          <div class="flex justify-center">
+            <div id="receipt-preview" class="receipt-paper receipt-print-box w-full max-w-[360px] rounded-xl p-5 text-xs leading-relaxed">
+              <!-- Diisi otomatis via JavaScript -->
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- Footer -->
+  <footer class="bg-white border-t border-ayesha-200/80 py-4 text-center text-xs text-stone-500 no-print">
+    <div class="max-w-7xl mx-auto px-4 flex flex-col sm:flex-row items-center justify-between gap-2">
+      <span class="font-semibold text-ayesha-900">Pembukuan Ayesha</span>
+      <span>Data tersimpan otomatis di browser &amp; tersinkronisasi realtime antar tab.</span>
+    </div>
+  </footer>
+
+  <script>
+    /**
+     * =========================================================================
+     * PEMBUKUAN AYESHA — APLIKASI PEMBUKUAN REALTIME USAHA MARTABAK
+     * Menyimpan data di localStorage, menyinkronkan perubahan antar tab (storage
+     * event), menghitung rekap Harian/Bulanan/Tahunan, ekspor CSV, dan mencetak
+     * struk daftar belanja bahan baku format thermal 80mm/58mm.
+     * =========================================================================
+     */
+
+    // Kunci penyimpanan localStorage
+    const STORAGE_KEYS = {
+      TRANSACTIONS: 'pembukuan_ayesha_transactions_v1',
+      SHOPPING: 'pembukuan_ayesha_shopping_v1',
+      PAPER_SIZE: 'pembukuan_ayesha_paper_size_v1',
+    };
+
+    // Daftar kategori cepat khusus usaha martabak telur & terang bulan
+    const CATEGORIES = {
+      pemasukan: [
+        'Martabak Telur',
+        'Terang Bulan',
+        'Paket Combo Martabak',
+        'Pesanan / Event',
+        'Pemasukan Lainnya',
+      ],
+      pengeluaran: [
+        'Toping / Adonan',
+        'Telur & Isian',
+        'Gas / Minyak',
+        'Kemasan',
+        'Operasional Lainnya',
+      ],
+    };
+
+    // State aplikasi di memori
+    let state = {
+      transactions: [],
+      shopping: [],
+      paperSize: '80mm',
+      activeTab: 'dashboard',
+      periodMode: 'harian',
+    };
+
+    // Helper: Format tanggal lokal YYYY-MM-DD
+    function toLocalDateString(dateObj = new Date()) {
+      const y = dateObj.getFullYear();
+      const m = String(dateObj.getMonth() + 1).padStart(2, '0');
+      const d = String(dateObj.getDate()).padStart(2, '0');
+      return `${y}-${m}-${d}`;
+    }
+
+    // Helper: Format bulan lokal YYYY-MM
+    function toLocalMonthString(dateObj = new Date()) {
+      const y = dateObj.getFullYear();
+      const m = String(dateObj.getMonth() + 1).padStart(2, '0');
+      return `${y}-${m}`;
+    }
+
+    // Helper: Format datetime-local input (YYYY-MM-DDTHH:MM)
+    function toDatetimeLocalValue(dateObj = new Date()) {
+      const y = dateObj.getFullYear();
+      const m = String(dateObj.getMonth() + 1).padStart(2, '0');
+      const d = String(dateObj.getDate()).padStart(2, '0');
+      const hh = String(dateObj.getHours()).padStart(2, '0');
+      const mm = String(dateObj.getMinutes()).padStart(2, '0');
+      return `${y}-${m}-${d}T${hh}:${mm}`;
+    }
+
+    // Helper: Format Rupiah Indonesia
+    function formatRupiah(amount) {
+      const num = Number(amount) || 0;
+      const sign = num < 0 ? '-' : '';
+      return sign + 'Rp ' + Math.abs(Math.round(num)).toLocaleString('id-ID');
+    }
+
+    // Helper: Format tanggal & jam ramah dibaca bahasa Indonesia
+    function formatDateTimeID(isoOrLocal) {
+      const dt = new Date(isoOrLocal);
+      if (Number.isNaN(dt.getTime())) return isoOrLocal;
+      return dt.toLocaleString('id-ID', {
+        day: '2-digit',
+        month: 'short',
+        year: 'numeric',
+        hour: '2-digit',
+        minute: '2-digit',
+      });
+    }
+
+    // Helper: Escape HTML untuk keamanan
+    function escapeHTML(str = '') {
+      return String(str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#039;');
+    }
+
+    // Tampilkan notifikasi toast modern (pengganti alert)
+    function showToast(message, type = 'success') {
+      const container = document.getElementById('toast-container');
+      if (!container) return;
+
+      const colors = {
+        success: 'bg-ayesha-950 text-white border-ayesha-500',
+        info: 'bg-slate-900 text-white border-sky-400',
+        warn: 'bg-rose-950 text-white border-rose-500',
+      };
+
+      const toast = document.createElement('div');
+      toast.className = `pointer-events-auto border-l-4 ${colors[type] || colors.success} rounded-xl px-4 py-3 shadow-xl text-xs sm:text-sm font-medium flex items-center justify-between gap-3 transition-all duration-300`;
+      toast.innerHTML = `<span>${escapeHTML(message)}</span><span class="text-ayesha-300 font-bold">✓</span>`;
+
+      container.appendChild(toast);
+      setTimeout(() => {
+        toast.style.opacity = '0';
+        toast.style.transform = 'translateY(8px)';
+        setTimeout(() => toast.remove(), 250);
+      }, 2600);
+    }
+
+    // Update indikator status "Realtime Tersimpan"
+    function flashRealtimeStatus(customLabel = 'Realtime Tersimpan') {
+      const el = document.getElementById('realtime-status-text');
+      if (!el) return;
+      el.textContent = customLabel;
+      setTimeout(() => {
+        el.textContent = 'Realtime Tersimpan';
+      }, 1500);
+    }
+
+    // Data awal contoh untuk usaha martabak
+    function getSampleData() {
+      const today = new Date();
+      const todayStr = toLocalDateString(today);
+      const yesterday = new Date(today);
+      yesterday.setDate(today.getDate() - 1);
+      const yesterdayStr = toLocalDateString(yesterday);
+
+      const sampleTransactions = [
+        {
+          id: 'tx-seed-1',
+          type: 'pemasukan',
+          category: 'Martabak Telur',
+          amount: 70000,
+          datetime: `${todayStr}T18:20`,
+          note: '2 Martabak Telur Bebek Spesial',
+        },
+        {
+          id: 'tx-seed-2',
+          type: 'pemasukan',
+          category: 'Terang Bulan',
+          amount: 55000,
+          datetime: `${todayStr}T19:05`,
+          note: '1 Terang Bulan Keju Cokelat Kacang',
+        },
+        {
+          id: 'tx-seed-3',
+          type: 'pengeluaran',
+          category: 'Gas / Minyak',
+          amount: 38000,
+          datetime: `${todayStr}T16:30`,
+          note: 'Isi ulang LPG 3kg & minyak goreng',
+        },
+        {
+          id: 'tx-seed-4',
+          type: 'pemasukan',
+          category: 'Paket Combo Martabak',
+          amount: 95000,
+          datetime: `${todayStr}T20:10`,
+          note: 'Paket hemat 1 Martabak Telur + 1 Terang Bulan',
+        },
+        {
+          id: 'tx-seed-5',
+          type: 'pengeluaran',
+          category: 'Toping / Adonan',
+          amount: 85000,
+          datetime: `${yesterdayStr}T15:00`,
+          note: 'Tepung terigu, keju parut, susu kental manis',
+        },
+        {
+          id: 'tx-seed-6',
+          type: 'pemasukan',
+          category: 'Terang Bulan',
+          amount: 140000,
+          datetime: `${yesterdayStr}T20:30`,
+          note: '3 Terang Bulan Red Velvet & Pandan Keju',
+        },
+      ];
+
+      const sampleShopping = [
+        {
+          id: 'shp-seed-1',
+          name: 'Telur Bebek Segar',
+          qty: 2,
+          unit: 'kg',
+          price: 56000,
+          checked: false,
+        },
+        {
+          id: 'shp-seed-2',
+          name: 'Tepung Terigu Protein Sedang',
+          qty: 4,
+          unit: 'kg',
+          price: 44000,
+          checked: true,
+        },
+        {
+          id: 'shp-seed-3',
+          name: 'Keju Cheddar & Meses Cokelat',
+          qty: 2,
+          unit: 'bks',
+          price: 48000,
+          checked: false,
+        },
+        {
+          id: 'shp-seed-4',
+          name: 'Susu Kental Manis & Margarin',
+          qty: 2,
+          unit: 'kaleng',
+          price: 34000,
+          checked: false,
+        },
+        {
+          id: 'shp-seed-5',
+          name: 'Box Martabak & Kantong Kresek',
+          qty: 1,
+          unit: 'bks',
+          price: 35000,
+          checked: false,
+        },
+      ];
+
+      return { sampleTransactions, sampleShopping };
+    }
+
+    // Muat data dari localStorage dengan error handling aman
+    function loadFromStorage() {
+      try {
+        const rawTx = localStorage.getItem(STORAGE_KEYS.TRANSACTIONS);
+        const rawShp = localStorage.getItem(STORAGE_KEYS.SHOPPING);
+        const rawPaper = localStorage.getItem(STORAGE_KEYS.PAPER_SIZE);
+
+        if (rawTx === null && rawShp === null) {
+          const { sampleTransactions, sampleShopping } = getSampleData();
+          state.transactions = sampleTransactions;
+          state.shopping = sampleShopping;
+          saveTransactions(false);
+          saveShopping(false);
+        } else {
+          state.transactions = rawTx ? JSON.parse(rawTx) : [];
+          state.shopping = rawShp ? JSON.parse(rawShp) : [];
+          if (!Array.isArray(state.transactions)) state.transactions = [];
+          if (!Array.isArray(state.shopping)) state.shopping = [];
+        }
+
+        if (rawPaper === '58mm' || rawPaper === '80mm') {
+          state.paperSize = rawPaper;
+        }
+      } catch (err) {
+        console.error('Gagal membaca data localStorage:', err);
+        showToast('Gagal memuat data tersimpan, menggunakan mode memori.', 'warn');
+      }
+    }
+
+    // Simpan transaksi ke localStorage
+    function saveTransactions(notify = true) {
+      try {
+        localStorage.setItem(STORAGE_KEYS.TRANSACTIONS, JSON.stringify(state.transactions));
+        if (notify) flashRealtimeStatus('Tersimpan Realtime');
+      } catch (err) {
+        console.error('Gagal menyimpan transaksi:', err);
+        showToast('Penyimpanan penuh atau diblokir browser.', 'warn');
+      }
+    }
+
+    // Simpan daftar belanja ke localStorage
+    function saveShopping(notify = true) {
+      try {
+        localStorage.setItem(STORAGE_KEYS.SHOPPING, JSON.stringify(state.shopping));
+        if (notify) flashRealtimeStatus('Belanja Tersimpan');
+      } catch (err) {
+        console.error('Gagal menyimpan daftar belanja:', err);
+        showToast('Gagal menyimpan daftar belanja.', 'warn');
+      }
+    }
+
+    // Jam & Tanggal Realtime
+    function updateLiveClock() {
+      const now = new Date();
+      const dateEl = document.getElementById('live-date');
+      const clockEl = document.getElementById('live-clock');
+      if (dateEl) {
+        dateEl.textContent = now.toLocaleDateString('id-ID', {
+          weekday: 'long',
+          day: 'numeric',
+          month: 'long',
+          year: 'numeric',
+        });
+      }
+      if (clockEl) {
+        clockEl.textContent = now.toLocaleTimeString('id-ID', { hour12: false }) + ' WIB';
+      }
+    }
+
+    // Navigasi Tab
+    function switchTab(tabName) {
+      state.activeTab = tabName;
+      const views = {
+        dashboard: document.getElementById('view-dashboard'),
+        transaksi: document.getElementById('view-transaksi'),
+        belanja: document.getElementById('view-belanja'),
+      };
+
+      Object.entries(views).forEach(([key, el]) => {
+        if (!el) return;
+        if (key === tabName) {
+          el.classList.remove('hidden');
+        } else {
+          el.classList.add('hidden');
+        }
+      });
+
+      document.querySelectorAll('.tab-btn').forEach((btn) => {
+        const isActive = btn.dataset.tab === tabName;
+        btn.classList.toggle('bg-ayesha-500', isActive);
+        btn.classList.toggle('text-white', isActive);
+        btn.classList.toggle('shadow', isActive);
+        btn.classList.toggle('text-ayesha-200', !isActive);
+        btn.classList.toggle('hover:bg-ayesha-900', !isActive);
+      });
+
+      renderAll();
+    }
+
+    // Render Ringkasan Hari Ini
+    function renderTodaySummary() {
+      const todayStr = toLocalDateString(new Date());
+      const todayTx = state.transactions.filter((tx) => String(tx.datetime).startsWith(todayStr));
+
+      const incomeTx = todayTx.filter((tx) => tx.type === 'pemasukan');
+      const expenseTx = todayTx.filter((tx) => tx.type === 'pengeluaran');
+
+      const incomeSum = incomeTx.reduce((acc, item) => acc + Number(item.amount || 0), 0);
+      const expenseSum = expenseTx.reduce((acc, item) => acc + Number(item.amount || 0), 0);
+      const profitSum = incomeSum - expenseSum;
+
+      document.getElementById('today-income').textContent = formatRupiah(incomeSum);
+      document.getElementById('today-income-count').textContent = `${incomeTx.length} transaksi penjualan hari ini`;
+
+      document.getElementById('today-expense').textContent = formatRupiah(expenseSum);
+      document.getElementById('today-expense-count').textContent = `${expenseTx.length} transaksi pengeluaran hari ini`;
+
+      const profitEl = document.getElementById('today-profit');
+      profitEl.textContent = formatRupiah(profitSum);
+      profitEl.className = `text-2xl sm:text-3xl font-extrabold font-mono tracking-tight ${
+        profitSum >= 0 ? 'text-ayesha-300' : 'text-rose-300'
+      }`;
+
+      const noteEl = document.getElementById('today-profit-note');
+      if (profitSum > 0) {
+        noteEl.textContent = 'Usaha martabak mencetak surplus hari ini';
+      } else if (profitSum < 0) {
+        noteEl.textContent = 'Pengeluaran melebihi pemasukan hari ini';
+      } else {
+        noteEl.textContent = 'Pemasukan dan pengeluaran seimbang';
+      }
+    }
+
+    // Inisialisasi pilihan tahun untuk filter tahunan
+    function populateYearSelect() {
+      const yearSelect = document.getElementById('filter-period-year');
+      if (!yearSelect) return;
+      const currentYear = new Date().getFullYear();
+      const yearsSet = new Set([currentYear - 2, currentYear - 1, currentYear, currentYear + 1]);
+
+      state.transactions.forEach((tx) => {
+        const yr = parseInt(String(tx.datetime).slice(0, 4), 10);
+        if (!Number.isNaN(yr)) yearsSet.add(yr);
+      });
+
+      const sortedYears = Array.from(yearsSet).sort((a, b) => b - a);
+      const previousVal = yearSelect.value || String(currentYear);
+      yearSelect.innerHTML = sortedYears
+        .map((y) => `<option value="${y}">${y}</option>`)
+        .join('');
+      yearSelect.value = sortedYears.includes(Number(previousVal)) ? previousVal : String(currentYear);
+    }
+
+    // Render Rekap Harian / Bulanan / Tahunan
+    function renderPeriodReport() {
+      populateYearSelect();
+
+      const dateInput = document.getElementById('filter-period-date');
+      const monthInput = document.getElementById('filter-period-month');
+      const yearSelect = document.getElementById('filter-period-year');
+
+      let filtered = [];
+      let labelText = 'Harian';
+
+      if (state.periodMode === 'harian') {
+        labelText = 'Harian';
+        const targetDate = dateInput.value || toLocalDateString();
+        filtered = state.transactions.filter((tx) => String(tx.datetime).startsWith(targetDate));
+      } else if (state.periodMode === 'bulanan') {
+        labelText = 'Bulanan';
+        const targetMonth = monthInput.value || toLocalMonthString();
+        filtered = state.transactions.filter((tx) => String(tx.datetime).startsWith(targetMonth));
+      } else {
+        labelText = 'Tahunan';
+        const targetYear = yearSelect.value || String(new Date().getFullYear());
+        filtered = state.transactions.filter((tx) => String(tx.datetime).startsWith(targetYear));
+      }
+
+      document.querySelectorAll('.period-label').forEach((el) => {
+        el.textContent = labelText;
+      });
+
+      const income = filtered
+        .filter((tx) => tx.type === 'pemasukan')
+        .reduce((s, x) => s + Number(x.amount || 0), 0);
+      const expense = filtered
+        .filter((tx) => tx.type === 'pengeluaran')
+        .reduce((s, x) => s + Number(x.amount || 0), 0);
+      const profit = income - expense;
+
+      document.getElementById('period-income').textContent = formatRupiah(income);
+      document.getElementById('period-expense').textContent = formatRupiah(expense);
+
+      const periodProfitEl = document.getElementById('period-profit');
+      periodProfitEl.textContent = formatRupiah(profit);
+      periodProfitEl.className = `text-xl sm:text-2xl font-bold font-mono mt-1 ${
+        profit >= 0 ? 'text-ayesha-700' : 'text-rose-700'
+      }`;
+
+      // Rincian per kategori
+      const catMap = {};
+      filtered.forEach((tx) => {
+        const cat = tx.category || 'Lainnya';
+        if (!catMap[cat]) {
+          catMap[cat] = { pemasukan: 0, pengeluaran: 0, count: 0 };
+        }
+        catMap[cat][tx.type] = (catMap[cat][tx.type] || 0) + Number(tx.amount || 0);
+        catMap[cat].count += 1;
+      });
+
+      const breakdownEl = document.getElementById('category-breakdown');
+      const entries = Object.entries(catMap).sort((a, b) => b[1].count - a[1].count);
+
+      if (entries.length === 0) {
+        breakdownEl.innerHTML = `
+          <div class="col-span-full text-center py-6 rounded-xl bg-ayesha-50/70 border border-dashed border-ayesha-200 text-xs sm:text-sm text-stone-500">
+            Belum ada transaksi pada periode ${escapeHTML(labelText.toLowerCase())} yang dipilih.
+          </div>
+        `;
+        return;
+      }
+
+      breakdownEl.innerHTML = entries
+        .map(([cat, info]) => {
+          const isMainlyIncome = info.pemasukan >= info.pengeluaran;
+          const displayVal = info.pemasukan > 0 && info.pengeluaran === 0
+            ? formatRupiah(info.pemasukan)
+            : info.pengeluaran > 0 && info.pemasukan === 0
+            ? formatRupiah(info.pengeluaran)
+            : `Masuk ${formatRupiah(info.pemasukan)} / Keluar ${formatRupiah(info.pengeluaran)}`;
+
+          return `
+            <div class="p-3.5 rounded-xl border border-ayesha-200/70 bg-ayesha-50/40 flex items-center justify-between gap-3">
+              <div class="min-w-0">
+                <div class="text-sm font-bold text-ayesha-950 truncate">${escapeHTML(cat)}</div>
+                <div class="text-[11px] text-stone-500">${info.count} transaksi</div>
+              </div>
+              <div class="text-right font-mono text-xs sm:text-sm font-bold ${
+                isMainlyIncome ? 'text-emerald-700' : 'text-rose-700'
+              }">${displayVal}</div>
+            </div>
+          `;
+        })
+        .join('');
+    }
+
+    // Sinkronisasi dropdown kategori form & filter riwayat
+    function populateCategoryControls() {
+      const txType = document.getElementById('tx-type').value;
+      const catSelect = document.getElementById('tx-category');
+      const pillsBox = document.getElementById('quick-category-pills');
+      const filterCatSelect = document.getElementById('tx-filter-category');
+
+      const list = CATEGORIES[txType] || CATEGORIES.pemasukan;
+      const currentCat = catSelect.value;
+
+      catSelect.innerHTML = list
+        .map((c) => `<option value="${escapeHTML(c)}">${escapeHTML(c)}</option>`)
+        .join('');
+
+      if (list.includes(currentCat)) {
+        catSelect.value = currentCat;
+      }
+
+      // Tombol pill cepat
+      pillsBox.innerHTML = list
+        .map((c) => {
+          const active = catSelect.value === c;
+          return `
+            <button
+              type="button"
+              data-cat="${escapeHTML(c)}"
+              class="cat-pill px-2.5 py-1 rounded-lg text-xs font-semibold transition cursor-pointer ${
+                active
+                  ? 'bg-ayesha-600 text-white shadow-xs'
+                  : 'bg-ayesha-100 text-ayesha-900 hover:bg-ayesha-200'
+              }"
+            >${escapeHTML(c)}</button>
+          `;
+        })
+        .join('');
+
+      // Isi dropdown filter kategori riwayat (semua kategori)
+      const prevFilterCat = filterCatSelect.value || 'all';
+      const allCats = [...CATEGORIES.pemasukan, ...CATEGORIES.pengeluaran];
+      state.transactions.forEach((tx) => {
+        if (tx.category && !allCats.includes(tx.category)) allCats.push(tx.category);
+      });
+
+      filterCatSelect.innerHTML =
+        `<option value="all">Semua Kategori</option>` +
+        allCats.map((c) => `<option value="${escapeHTML(c)}">${escapeHTML(c)}</option>`).join('');
+      filterCatSelect.value = Array.from(filterCatSelect.options).some((o) => o.value === prevFilterCat)
+        ? prevFilterCat
+        : 'all';
+    }
+
+    // Render daftar riwayat transaksi & cuplikan dashboard
+    function renderTransactions() {
+      const sorted = [...state.transactions].sort(
+        (a, b) => new Date(b.datetime).getTime() - new Date(a.datetime).getTime()
+      );
+
+      // Cuplikan 5 transaksi terbaru di Dashboard
+      const recentEl = document.getElementById('dashboard-recent-list');
+      const top5 = sorted.slice(0, 5);
+      if (top5.length === 0) {
+        recentEl.innerHTML = `<p class="py-6 text-center text-sm text-stone-500">Belum ada transaksi tercatat.</p>`;
+      } else {
+        recentEl.innerHTML = top5
+          .map((tx) => {
+            const isIn = tx.type === 'pemasukan';
+            return `
+              <div class="py-3 flex items-center justify-between gap-3">
+                <div class="min-w-0">
+                  <div class="flex items-center gap-2 flex-wrap">
+                    <span class="px-2 py-0.5 rounded-md text-[11px] font-bold ${
+                      isIn ? 'bg-emerald-100 text-emerald-800' : 'bg-rose-100 text-rose-800'
+                    }">${escapeHTML(tx.category)}</span>
+                    <span class="text-xs text-stone-400 font-mono">${escapeHTML(formatDateTimeID(tx.datetime))}</span>
+                  </div>
+                  <p class="text-sm font-medium text-ayesha-950 truncate mt-0.5">${escapeHTML(tx.note || 'Tanpa catatan')}</p>
+                </div>
+                <div class="font-mono text-sm sm:text-base font-bold shrink-0 ${
+                  isIn ? 'text-emerald-700' : 'text-rose-700'
+                }">${isIn ? '+' : '-'}${formatRupiah(tx.amount)}</div>
+              </div>
+            `;
+          })
+          .join('');
+      }
+
+      // Daftar lengkap di tab Transaksi dengan filter
+      const searchVal = (document.getElementById('tx-search')?.value || '').trim().toLowerCase();
+      const typeFilter = document.getElementById('tx-filter-type')?.value || 'all';
+      const catFilter = document.getElementById('tx-filter-category')?.value || 'all';
+
+      const filtered = sorted.filter((tx) => {
+        if (typeFilter !== 'all' && tx.type !== typeFilter) return false;
+        if (catFilter !== 'all' && tx.category !== catFilter) return false;
+        if (searchVal) {
+          const hay = `${tx.category} ${tx.note || ''} ${tx.amount}`.toLowerCase();
+          if (!hay.includes(searchVal)) return false;
+        }
+        return true;
+      });
+
+      const listEl = document.getElementById('transaction-list');
+      const countEl = document.getElementById('tx-summary-count');
+      if (countEl) {
+        countEl.textContent = `${filtered.length} dari ${sorted.length} transaksi ditampilkan`;
+      }
+
+      if (!listEl) return;
+      if (filtered.length === 0) {
+        listEl.innerHTML = `
+          <div class="text-center py-10 rounded-xl border border-dashed border-ayesha-200 bg-ayesha-50/40 text-sm text-stone-500">
+            Tidak ada transaksi yang cocok dengan filter saat ini.
+          </div>
+        `;
+        return;
+      }
+
+      listEl.innerHTML = filtered
+        .map((tx) => {
+          const isIn = tx.type === 'pemasukan';
+          return `
+            <div class="p-3.5 rounded-xl border border-ayesha-100 hover:border-ayesha-300 bg-ayesha-50/30 flex items-center justify-between gap-3 transition">
+              <div class="min-w-0 flex-1">
+                <div class="flex items-center gap-2 flex-wrap">
+                  <span class="px-2.5 py-0.5 rounded-full text-xs font-bold ${
+                    isIn ? 'bg-emerald-100 text-emerald-800' : 'bg-rose-100 text-rose-800'
+                  }">${isIn ? 'Pemasukan' : 'Pengeluaran'}</span>
+                  <span class="text-xs font-bold text-ayesha-900">${escapeHTML(tx.category)}</span>
+                  <span class="text-xs text-stone-400 font-mono">• ${escapeHTML(formatDateTimeID(tx.datetime))}</span>
+                </div>
+                <p class="text-sm text-stone-700 mt-1 break-words">${escapeHTML(tx.note || '-')}</p>
+              </div>
+
+              <div class="flex items-center gap-2.5 shrink-0">
+                <span class="font-mono text-sm sm:text-base font-extrabold ${
+                  isIn ? 'text-emerald-700' : 'text-rose-700'
+                }">${isIn ? '+' : '-'}${formatRupiah(tx.amount)}</span>
+                <button
+                  type="button"
+                  data-delete-tx="${escapeHTML(tx.id)}"
+                  title="Hapus transaksi"
+                  class="delete-tx-btn p-2 rounded-lg text-stone-400 hover:text-rose-600 hover:bg-rose-50 transition cursor-pointer"
+                >
+                  🗑️
+                </button>
+              </div>
+            </div>
+          `;
+        })
+        .join('');
+    }
+
+    // Ekspor transaksi ke file CSV
+    function exportTransactionsToCSV() {
+      if (state.transactions.length === 0) {
+        showToast('Belum ada transaksi untuk diekspor.', 'warn');
+        return;
+      }
+
+      const headers = ['ID', 'Tanggal_Jam', 'Jenis', 'Kategori', 'Nominal_Rp', 'Keterangan'];
+      const rows = state.transactions.map((tx) => [
+        tx.id,
+        tx.datetime,
+        tx.type,
+        tx.category,
+        Number(tx.amount || 0),
+        (tx.note || '').replace(/"/g, '""'),
+      ]);
+
+      const csvContent =
+        '\uFEFF' +
+        [
+          headers.join(','),
+          ...rows.map((r) =>
+            r.map((cell, idx) => (idx === 3 || idx === 5 ? `"${cell}"` : cell)).join(',')
+          ),
+        ].join('\n');
+
+      const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `pembukuan-ayesha-${toLocalDateString()}.csv`;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+
+      showToast('File CSV Pembukuan Ayesha berhasil diunduh.');
+    }
+
+    // ==================== LOGIKA DAFTAR BELANJA & STRUK ====================
+
+    function getShoppingTotal() {
+      return state.shopping.reduce((sum, item) => sum + Number(item.price || 0), 0);
+    }
+
+    function renderShoppingList() {
+      const listEl = document.getElementById('shopping-list');
+      const totalEl = document.getElementById('shopping-total-estimate');
+      const progEl = document.getElementById('shopping-progress-text');
+      const badgeEl = document.getElementById('shopping-badge');
+
+      const totalItems = state.shopping.length;
+      const checkedCount = state.shopping.filter((i) => i.checked).length;
+      const totalEst = getShoppingTotal();
+
+      if (badgeEl) badgeEl.textContent = String(totalItems);
+      if (progEl) progEl.textContent = `${checkedCount} dari ${totalItems} item tercentang`;
+      if (totalEl) totalEl.textContent = formatRupiah(totalEst);
+
+      if (!listEl) return;
+
+      if (totalItems === 0) {
+        listEl.innerHTML = `
+          <div class="text-center py-8 rounded-xl border border-dashed border-ayesha-200 bg-ayesha-50/50 text-sm text-stone-500">
+            Daftar belanja masih kosong. Tambahkan bahan martabak di atas.
+          </div>
+        `;
+      } else {
+        listEl.innerHTML = state.shopping
+          .map((item) => {
+            return `
+              <div class="p-3 rounded-xl border ${
+                item.checked
+                  ? 'bg-emerald-50/60 border-emerald-200'
+                  : 'bg-white border-ayesha-200/80'
+              } flex items-center justify-between gap-3 transition">
+                <label class="flex items-center gap-3 flex-1 min-w-0 cursor-pointer">
+                  <input
+                    type="checkbox"
+                    data-toggle-shop="${escapeHTML(item.id)}"
+                    ${item.checked ? 'checked' : ''}
+                    class="shop-checkbox w-5 h-5 rounded accent-ayesha-600 cursor-pointer shrink-0"
+                  />
+                  <div class="min-w-0">
+                    <div class="text-sm font-bold ${
+                      item.checked ? 'line-through text-stone-400' : 'text-ayesha-950'
+                    } truncate">${escapeHTML(item.name)}</div>
+                    <div class="text-xs font-mono text-stone-500">${escapeHTML(String(item.qty))} ${escapeHTML(item.unit)}</div>
+                  </div>
+                </label>
+
+                <div class="flex items-center gap-2.5 shrink-0">
+                  <span class="font-mono text-sm font-bold ${
+                    item.checked ? 'text-stone-400 line-through' : 'text-ayesha-800'
+                  }">${formatRupiah(item.price)}</span>
+                  <button
+                    type="button"
+                    data-delete-shop="${escapeHTML(item.id)}"
+                    title="Hapus item belanja"
+                    class="delete-shop-btn p-1.5 rounded-lg text-stone-400 hover:text-rose-600 hover:bg-rose-50 transition cursor-pointer"
+                  >
+                    ✕
+                  </button>
+                </div>
+              </div>
+            `;
+          })
+          .join('');
+      }
+
+      renderReceiptPreview();
+    }
+
+    // Bangun teks struk thermal rapi untuk pratinjau, cetak, salin, dan .txt
+    function buildReceiptPlainText() {
+      const now = new Date();
+      const tgl = now.toLocaleDateString('id-ID', {
+        day: '2-digit',
+        month: '2-digit',
+        year: 'numeric',
+      });
+      const jam = now.toLocaleTimeString('id-ID', {
+        hour: '2-digit',
+        minute: '2-digit',
+        hour12: false,
+      });
+
+      const width = state.paperSize === '58mm' ? 32 : 42;
+      const line = '='.repeat(width);
+      const dash = '-'.repeat(width);
+
+      const center = (txt) => {
+        const s = String(txt).slice(0, width);
+        const pad = Math.max(0, Math.floor((width - s.length) / 2));
+        return ' '.repeat(pad) + s;
+      };
+
+      const lines = [
+        line,
+        center('PEMBUKUAN AYESHA'),
+        center('DAFTAR BELANJA BAHAN BAKU'),
+        center('Martabak Telur & Terang Bulan'),
+        line,
+        `Tanggal : ${tgl}   Jam: ${jam} WIB`,
+        `Kertas  : Thermal ${state.paperSize}`,
+        dash,
+      ];
+
+      if (state.shopping.length === 0) {
+        lines.push(center('(Belum ada item belanja)'));
+      } else {
+        state.shopping.forEach((item, idx) => {
+          const mark = item.checked ? '[x]' : '[ ]';
+          const priceStr = formatRupiah(item.price);
+          lines.push(`${idx + 1}. ${mark} ${item.name}`);
+          const detailLeft = `    ${item.qty} ${item.unit}`;
+          const gap = Math.max(1, width - detailLeft.length - priceStr.length);
+          lines.push(`${detailLeft}${' '.repeat(gap)}${priceStr}`);
+        });
+      }
+
+      const totalEst = getShoppingTotal();
+      const checkedEst = state.shopping
+        .filter((i) => i.checked)
+        .reduce((s, i) => s + Number(i.price || 0), 0);
+
+      lines.push(dash);
+      const totLabel = 'TOTAL ESTIMASI';
+      const totVal = formatRupiah(totalEst);
+      lines.push(`${totLabel}${' '.repeat(Math.max(1, width - totLabel.length - totVal.length))}${totVal}`);
+
+      const chkLabel = 'Sudah Terbeli';
+      const chkVal = formatRupiah(checkedEst);
+      lines.push(`${chkLabel}${' '.repeat(Math.max(1, width - chkLabel.length - chkVal.length))}${chkVal}`);
+
+      lines.push(line);
+      lines.push(center('Terima Kasih - Pembukuan Ayesha'));
+      lines.push(center('Simpan struk untuk kontrol belanja'));
+      lines.push(line);
+
+      return lines.join('\n');
+    }
+
+    // Render pratinjau visual struk di layar
+    function renderReceiptPreview() {
+      const previewEl = document.getElementById('receipt-preview');
+      const paperSelect = document.getElementById('receipt-paper-size');
+      if (!previewEl) return;
+
+      if (paperSelect) paperSelect.value = state.paperSize;
+
+      // Sesuaikan lebar pratinjau di layar
+      previewEl.classList.remove('max-w-[360px]', 'max-w-[270px]');
+      previewEl.classList.add(state.paperSize === '58mm' ? 'max-w-[270px]' : 'max-w-[360px]');
+
+      const now = new Date();
+      const tgl = now.toLocaleDateString('id-ID', { day: '2-digit', month: '2-digit', year: 'numeric' });
+      const jam = now.toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit', hour12: false });
+
+      const itemsHtml =
+        state.shopping.length === 0
+          ? `<div class="text-center py-4 text-neutral-500">Belum ada item belanja</div>`
+          : state.shopping
+              .map((item, i) => {
+                return `
+                  <div class="py-1.5 border-b border-dashed border-neutral-300 last:border-none">
+                    <div class="font-bold text-black">${i + 1}. ${item.checked ? '[✓]' : '[ ]'} ${escapeHTML(item.name)}</div>
+                    <div class="flex items-center justify-between text-[11px] pl-4 mt-0.5">
+                      <span>${escapeHTML(String(item.qty))} ${escapeHTML(item.unit)}</span>
+                      <span class="font-bold">${formatRupiah(item.price)}</span>
+                    </div>
+                  </div>
+                `;
+              })
+              .join('');
+
+      const totalEst = getShoppingTotal();
+      const checkedEst = state.shopping
+        .filter((i) => i.checked)
+        .reduce((s, i) => s + Number(i.price || 0), 0);
+
+      previewEl.innerHTML = `
+        <div class="text-center pb-2.5 border-b-2 border-dashed border-black">
+          <div class="text-sm font-extrabold tracking-wide uppercase">Pembukuan Ayesha</div>
+          <div class="text-[11px] font-bold">DAFTAR BELANJA BAHAN BAKU</div>
+          <div class="text-[10px] text-neutral-700">Martabak Telur &amp; Terang Bulan</div>
+        </div>
+
+        <div class="py-2 border-b border-dashed border-black text-[11px] flex justify-between">
+          <span>Tgl: ${tgl}</span>
+          <span>Jam: ${jam} WIB</span>
+        </div>
+
+        <div class="py-1.5">
+          ${itemsHtml}
+        </div>
+
+        <div class="pt-2.5 border-t-2 border-dashed border-black space-y-1">
+          <div class="flex justify-between text-xs font-extrabold">
+            <span>TOTAL ESTIMASI</span>
+            <span>${formatRupiah(totalEst)}</span>
+          </div>
+          <div class="flex justify-between text-[11px] text-neutral-700 font-semibold">
+            <span>Sudah Tercentang</span>
+            <span>${formatRupiah(checkedEst)}</span>
+          </div>
+        </div>
+
+        <div class="mt-3 pt-2 border-t border-dashed border-black text-center text-[10px] font-semibold">
+          <div>Pembukuan Ayesha • ${state.paperSize}</div>
+          <div>Siap Cetak Struk Belanja</div>
+        </div>
+      `;
+    }
+
+    // Salin teks struk ke clipboard
+    function copyReceiptText() {
+      const text = buildReceiptPlainText();
+      try {
+        const ta = document.createElement('textarea');
+        ta.value = text;
+        ta.setAttribute('readonly', '');
+        ta.style.position = 'absolute';
+        ta.style.left = '-9999px';
+        document.body.appendChild(ta);
+        ta.select();
+        document.execCommand('copy');
+        document.body.removeChild(ta);
+        showToast('Teks struk belanja berhasil disalin.');
+      } catch (err) {
+        console.error('Gagal menyalin struk:', err);
+        showToast('Tidak dapat menyalin teks struk.', 'warn');
+      }
+    }
+
+    // Unduh struk sebagai file .TXT
+    function downloadReceiptTXT() {
+      const text = buildReceiptPlainText();
+      const blob = new Blob([text], { type: 'text/plain;charset=utf-8' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `struk-belanja-ayesha-${toLocalDateString()}.txt`;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+      showToast('Struk belanja (.TXT) berhasil diunduh.');
+    }
+
+    // Render seluruh komponen tampilan
+    function renderAll() {
+      renderTodaySummary();
+      renderPeriodReport();
+      populateCategoryControls();
+      renderTransactions();
+      renderShoppingList();
+    }
+
+    // Pasang seluruh event listener
+    function bindEvents() {
+      // Navigasi Tab
+      document.querySelectorAll('.tab-btn').forEach((btn) => {
+        btn.addEventListener('click', () => switchTab(btn.dataset.tab));
+      });
+
+      document.getElementById('btn-go-transaksi')?.addEventListener('click', () => switchTab('transaksi'));
+
+      // Tombol muat ulang data contoh
+      document.getElementById('btn-reset-demo')?.addEventListener('click', () => {
+        const { sampleTransactions, sampleShopping } = getSampleData();
+        state.transactions = sampleTransactions;
+        state.shopping = sampleShopping;
+        saveTransactions(false);
+        saveShopping(false);
+        renderAll();
+        showToast('Data contoh usaha martabak telah dimuat ulang.', 'info');
+      });
+
+      // Switcher Periode Rekap (Harian / Bulanan / Tahunan)
+      document.querySelectorAll('.period-btn').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          state.periodMode = btn.dataset.period;
+          document.querySelectorAll('.period-btn').forEach((b) => {
+            const active = b.dataset.period === state.periodMode;
+            b.className = active
+              ? 'period-btn px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-semibold bg-ayesha-600 text-white shadow-sm cursor-pointer transition'
+              : 'period-btn px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-semibold text-ayesha-900 hover:bg-ayesha-200/70 cursor-pointer transition';
+          });
+
+          document.getElementById('filter-period-date').classList.toggle('hidden', state.periodMode !== 'harian');
+          document.getElementById('filter-period-month').classList.toggle('hidden', state.periodMode !== 'bulanan');
+          document.getElementById('filter-period-year').classList.toggle('hidden', state.periodMode !== 'tahunan');
+
+          renderPeriodReport();
+        });
+      });
+
+      document.getElementById('filter-period-date')?.addEventListener('change', renderPeriodReport);
+      document.getElementById('filter-period-month')?.addEventListener('change', renderPeriodReport);
+      document.getElementById('filter-period-year')?.addEventListener('change', renderPeriodReport);
+
+      // Jenis Transaksi (Pemasukan / Pengeluaran)
+      document.querySelectorAll('.tx-type-btn').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const type = btn.dataset.type;
+          document.getElementById('tx-type').value = type;
+
+          const inBtn = document.getElementById('type-pemasukan-btn');
+          const outBtn = document.getElementById('type-pengeluaran-btn');
+
+          if (type === 'pemasukan') {
+            inBtn.className =
+              'tx-type-btn py-2.5 px-3 rounded-xl font-semibold text-sm border-2 border-emerald-600 bg-emerald-600 text-white transition cursor-pointer';
+            outBtn.className =
+              'tx-type-btn py-2.5 px-3 rounded-xl font-semibold text-sm border border-stone-300 bg-white text-stone-700 hover:bg-rose-50 transition cursor-pointer';
+          } else {
+            outBtn.className =
+              'tx-type-btn py-2.5 px-3 rounded-xl font-semibold text-sm border-2 border-rose-600 bg-rose-600 text-white transition cursor-pointer';
+            inBtn.className =
+              'tx-type-btn py-2.5 px-3 rounded-xl font-semibold text-sm border border-stone-300 bg-white text-stone-700 hover:bg-emerald-50 transition cursor-pointer';
+          }
+
+          populateCategoryControls();
+        });
+      });
+
+      // Klik pill kategori cepat
+      document.getElementById('quick-category-pills')?.addEventListener('click', (e) => {
+        const pill = e.target.closest('.cat-pill');
+        if (!pill) return;
+        document.getElementById('tx-category').value = pill.dataset.cat;
+        populateCategoryControls();
+      });
+
+      document.getElementById('tx-category')?.addEventListener('change', populateCategoryControls);
+
+      // Tombol nominal cepat
+      document.querySelectorAll('.quick-nom-btn').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const addVal = Number(btn.dataset.nominal || 0);
+          const amtInput = document.getElementById('tx-amount');
+          const current = Number(amtInput.value || 0);
+          amtInput.value = String(current + addVal);
+        });
+      });
+
+      // Submit Form Transaksi
+      document.getElementById('transaction-form')?.addEventListener('submit', (e) => {
+        e.preventDefault();
+        const type = document.getElementById('tx-type').value;
+        const category = document.getElementById('tx-category').value;
+        const amount = Number(document.getElementById('tx-amount').value);
+        const datetime = document.getElementById('tx-datetime').value || toDatetimeLocalValue();
+        const note = document.getElementById('tx-note').value.trim();
+
+        if (!amount || amount <= 0) {
+          showToast('Masukkan nominal transaksi yang valid.', 'warn');
+          return;
+        }
+
+        const newTx = {
+          id: 'tx-' + Date.now() + '-' + Math.random().toString(36).slice(2, 6),
+          type,
+          category,
+          amount,
+          datetime,
+          note,
+        };
+
+        state.transactions.push(newTx);
+        saveTransactions(true);
+        renderAll();
+
+        document.getElementById('tx-amount').value = '';
+        document.getElementById('tx-note').value = '';
+        document.getElementById('tx-datetime').value = toDatetimeLocalValue();
+
+        showToast(`${type === 'pemasukan' ? 'Pemasukan' : 'Pengeluaran'} ${formatRupiah(amount)} tersimpan.`);
+      });
+
+      // Hapus Transaksi (Event Delegation)
+      document.getElementById('transaction-list')?.addEventListener('click', (e) => {
+        const delBtn = e.target.closest('.delete-tx-btn');
+        if (!delBtn) return;
+        const id = delBtn.dataset.deleteTx;
+        state.transactions = state.transactions.filter((tx) => tx.id !== id);
+        saveTransactions(true);
+        renderAll();
+        showToast('Transaksi dihapus.', 'info');
+      });
+
+      // Filter Riwayat Transaksi
+      document.getElementById('tx-search')?.addEventListener('input', renderTransactions);
+      document.getElementById('tx-filter-type')?.addEventListener('change', renderTransactions);
+      document.getElementById('tx-filter-category')?.addEventListener('change', renderTransactions);
+
+      // Ekspor CSV
+      document.getElementById('btn-export-csv')?.addEventListener('click', exportTransactionsToCSV);
+      document.getElementById('btn-export-csv-dash')?.addEventListener('click', exportTransactionsToCSV);
+
+      // Preset cepat bahan belanja
+      document.querySelectorAll('.preset-shop-btn').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const [name, qty, unit, price] = (btn.dataset.preset || '').split('|');
+          if (!name) return;
+          const newItem = {
+            id: 'shp-' + Date.now() + '-' + Math.random().toString(36).slice(2, 6),
+            name,
+            qty: Number(qty) || 1,
+            unit: unit || 'pcs',
+            price: Number(price) || 0,
+            checked: false,
+          };
+          state.shopping.push(newItem);
+          saveShopping(true);
+          renderShoppingList();
+          showToast(`"${name}" ditambahkan ke daftar belanja.`);
+        });
+      });
+
+      // Tambah Item Belanja via Form
+      document.getElementById('shopping-form')?.addEventListener('submit', (e) => {
+        e.preventDefault();
+        const name = document.getElementById('shop-name').value.trim();
+        const qty = Number(document.getElementById('shop-qty').value);
+        const unit = document.getElementById('shop-unit').value;
+        const price = Number(document.getElementById('shop-price').value);
+
+        if (!name || qty <= 0 || price < 0) {
+          showToast('Lengkapi nama bahan, jumlah, dan estimasi harga.', 'warn');
+          return;
+        }
+
+        state.shopping.push({
+          id: 'shp-' + Date.now() + '-' + Math.random().toString(36).slice(2, 6),
+          name,
+          qty,
+          unit,
+          price,
+          checked: false,
+        });
+
+        saveShopping(true);
+        renderShoppingList();
+
+        document.getElementById('shop-name').value = '';
+        document.getElementById('shop-qty').value = '1';
+        document.getElementById('shop-price').value = '';
+        document.getElementById('shop-name').focus();
+
+        showToast(`Bahan "${name}" ditambahkan.`);
+      });
+
+      // Centang & Hapus Item Belanja (Event Delegation)
+      document.getElementById('shopping-list')?.addEventListener('change', (e) => {
+        const chk = e.target.closest('.shop-checkbox');
+        if (!chk) return;
+        const id = chk.dataset.toggleShop;
+        const target = state.shopping.find((i) => i.id === id);
+        if (target) {
+          target.checked = chk.checked;
+          saveShopping(true);
+          renderShoppingList();
+        }
+      });
+
+      document.getElementById('shopping-list')?.addEventListener('click', (e) => {
+        const delBtn = e.target.closest('.delete-shop-btn');
+        if (!delBtn) return;
+        const id = delBtn.dataset.deleteShop;
+        state.shopping = state.shopping.filter((i) => i.id !== id);
+        saveShopping(true);
+        renderShoppingList();
+        showToast('Item belanja dihapus.', 'info');
+      });
+
+      // Hapus item yang sudah tercentang
+      document.getElementById('btn-clear-checked')?.addEventListener('click', () => {
+        const before = state.shopping.length;
+        state.shopping = state.shopping.filter((i) => !i.checked);
+        const removed = before - state.shopping.length;
+        if (removed === 0) {
+          showToast('Tidak ada item tercentang untuk dihapus.', 'info');
+          return;
+        }
+        saveShopping(true);
+        renderShoppingList();
+        showToast(`${removed} item tercentang dihapus.`);
+      });
+
+      // Ukuran kertas struk thermal (80mm / 58mm)
+      document.getElementById('receipt-paper-size')?.addEventListener('change', (e) => {
+        state.paperSize = e.target.value === '58mm' ? '58mm' : '80mm';
+        try {
+          localStorage.setItem(STORAGE_KEYS.PAPER_SIZE, state.paperSize);
+        } catch (err) {
+          console.error(err);
+        }
+        renderReceiptPreview();
+      });
+
+      // Cetak / Salin / Unduh Struk
+      document.getElementById('btn-print-receipt')?.addEventListener('click', () => {
+        renderReceiptPreview();
+        window.print();
+      });
+
+      document.getElementById('btn-copy-receipt')?.addEventListener('click', copyReceiptText);
+      document.getElementById('btn-download-receipt')?.addEventListener('click', downloadReceiptTXT);
+
+      // Sinkronisasi realtime antar tab browser melalui 'storage' event
+      window.addEventListener('storage', (e) => {
+        if (
+          e.key === STORAGE_KEYS.TRANSACTIONS ||
+          e.key === STORAGE_KEYS.SHOPPING ||
+          e.key === STORAGE_KEYS.PAPER_SIZE
+        ) {
+          loadFromStorage();
+          renderAll();
+          flashRealtimeStatus('Tersinkronisasi');
+          showToast('Data diperbarui realtime dari tab lain.', 'info');
+        }
+      });
+    }
+
+    // Inisialisasi aplikasi saat halaman siap
+    document.addEventListener('DOMContentLoaded', () => {
+      loadFromStorage();
+
+      // Set nilai awal filter tanggal, bulan, dan input waktu transaksi
+      const now = new Date();
+      const dateFilterEl = document.getElementById('filter-period-date');
+      const monthFilterEl = document.getElementById('filter-period-month');
+      const txDatetimeEl = document.getElementById('tx-datetime');
+
+      if (dateFilterEl) dateFilterEl.value = toLocalDateString(now);
+      if (monthFilterEl) monthFilterEl.value = toLocalMonthString(now);
+      if (txDatetimeEl) txDatetimeEl.value = toDatetimeLocalValue(now);
+
+      updateLiveClock();
+      setInterval(updateLiveClock, 1000);
+
+      bindEvents();
+      renderAll();
+    });
+  </script>
+</body>
+</html>
