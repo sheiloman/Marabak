@@ -1937,11 +1937,11 @@
 
                 area.innerHTML = `
                     <div style="text-align:center; border-bottom: 1px dashed #333; padding-bottom: 8px; margin-bottom: 8px;">
-                        <div style="font-weight: 800; font-size: 14px;">${escapeHtml(storeName)}</div>
-                        <div style="font-size: 10px;">Jl. A. Yani, Murung Raya</div>
+                        <div style="font-weight: bold; font-size: 16px;">${escapeHtml(storeName)}</div>
+                        <div style="font-size: 14px;">Jl. A. Yani, Murung Raya</div>
                         <div style="font-size: 11px; font-weight:700; margin-top:4px;">ANTREAN: #${order.queueNumber}</div>
                     </div>
-                    <div style="font-size: 10px; margin-bottom: 8px;">
+                    <div style="font-size: 12px; margin-bottom: 8px;">
                         <div>Tanggal: ${getOrderDateKey(order)} ${order.timeString}</div>
                         <div>Pelanggan: ${escapeHtml(order.customerName)}</div>
                         <div>Status Bayar: ${isPaid ? 'LUNAS (TUNAI)' : 'BELUM BAYAR'}</div>
