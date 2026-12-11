@@ -1118,12 +1118,12 @@
             };
 
             if (format === 'html') {
-                let html = `<div class="text-center mb-2"><img src="https://sheiloman.github.io/ayeshamart/LogoG.jpg" alt="Logo Martabak Ayesha" style="width: 100%; height: auto; margin-bottom: 5px;" crossorigin="anonymous"></div><p>${divider.replaceAll('=', '=')}</p><div class="text-center mt-2"><p style="font-size: 18pt;">${info[0]}<p>${info[1]}</p></p><p>${info[2]}</p></div><p>${divider.replaceAll('=', '=')}</p><div style="text-align: center; font-size: 14pt; font-family: 'Arial', sans-serif;">PESANAN FAVORITMU<p>操</p></div>`;
+                let html = `<div class="text-center mb-2"><img src="https://sheiloman.github.io/Marabak/Logo.jpg" alt="Logo Martabak Ayesha" style="width: 100%; height: auto; margin-bottom: 5px;" crossorigin="anonymous"></div><p>${divider.replaceAll('=', '=')}</p><div class="text-center mt-2"><p style="font-size: 18pt;">${info[0]}<p>${info[1]}</p></p><p>${info[2]}</p></div><p>${divider.replaceAll('=', '=')}</p><div style="text-align: center; font-size: 14pt; font-family: 'Arial', sans-serif;">PESANAN FAVORITMU<p>I</p></div>`;
                 items.forEach(item => { html += `<div class="item-div"><p>${item.category === 'manis' ? 'TB' : 'MT'} ${item.name}</p><div class="flex justify-between"><span>${item.quantity}x ${formatRupiah(item.price)}</span><span>${formatRupiah(item.price * item.quantity)}</span></div></div>`; });
                 if (onlineFee > 0) html += `<div class="flex justify-between text-sm"><p>Biaya Online (5%):</p><p>${formatRupiah(onlineFee)}</p></div>`;
                 html += `<p>${divider.replaceAll('=', '~')}</p> <div style="text-align: center; font-size: 20pt; font-family: 'Arial', sans-serif;">Total: ........<span>${formatRupiah(totalAmount)}</span></div>`;
                 if (cashPaid > 0) html += `<div class="flex justify-between"><p>Tunai:</p><p>${formatRupiah(cashPaid)}</p></div><div class="flex justify-between"><p>Kembali:</p><p>${formatRupiah(change)}</p></div>`;
-                html += `<div class="text-center mt-2"><p>操</p><p>Pesan/saran WA: 081354019550</p><p>Tersedia pembayaran "Qris"</p><p>${divider.replaceAll('=', '=')}</p><i><p>"NIKMATILAH HARI"MU DENGAN</p><p>MARTABAK TELUR & TERANG BULAN FAVORITMU, KAMI SIAP MELAYANI"</p></i><p>操</p><p>TERIMA KASIH</p></div>`;
+                html += `<div class="text-center mt-2"><p>I</p><p>Pesan/saran WA: 081354019550</p><p>Tersedia pembayaran "Qris"</p><p>${divider.replaceAll('=', '=')}</p><i><p>"NIKMATILAH HARI"MU DENGAN</p><p>MARTABAK TELUR & TERANG BULAN FAVORITMU, KAMI SIAP MELAYANI"</p></i><p>I</p><p>TERIMA KASIH</p></div>`;
                 return html;
             } else {
                 let text = header.map(line => centerText(line.toUpperCase())).join('\n') + '\n';
