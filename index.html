@@ -1,0 +1,1446 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Aplikasi Kasir Martabak (Firebase Real-Time)</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" integrity="sha512-iecdLmaskl7CVkqkXNQ/ZH/XLlvWZOJyj7Yy7tcenmpD1ypASozpmT/E0iPtmFIB46ZmdtAc9eNBvH0H/ZpiBw==" crossorigin="anonymous" referrerpolicy="no-referrer" />
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+    <style>
+        body { font-family: 'Poppins', sans-serif; }
+        ::-webkit-scrollbar { width: 8px; }
+        ::-webkit-scrollbar-track { background: #f1f1f1; }
+        ::-webkit-scrollbar-thumb { background: #a8a8a8; border-radius: 4px; }
+        ::-webkit-scrollbar-thumb:hover { background: #888; }
+        .nav-tab.active { border-bottom-color: #3b82f6; color: #1e3a8a; font-weight: 600; }
+        .order-type-btn.active-offline { background-color: #10b981; color: white; border-color: #10b981; }
+        .order-type-btn.active-online { background-color: #3b82f6; color: white; border-color: #3b82f6; }
+    </style>
+</head>
+<body class="bg-slate-100 text-slate-800">
+
+    <div id="app" class="container mx-auto p-4 max-w-7xl">
+
+        <!-- Status Sinkronisasi & Sesi Admin -->
+        <div class="mb-3 flex flex-wrap items-center justify-between gap-2 text-xs">
+            <div id="sync-status-badge" class="inline-flex items-center gap-2 bg-white px-3 py-1.5 rounded-full shadow-sm border border-slate-200 text-slate-600">
+                <span class="h-2.5 w-2.5 rounded-full bg-amber-400"></span>
+                <span>Menghubungkan ke Cloud Firestore...</span>
+            </div>
+            <div id="admin-session-indicator" class="hidden items-center gap-2 bg-indigo-50 border border-indigo-200 text-indigo-800 px-3 py-1 rounded-full font-medium">
+                <i class="fa-solid fa-user-shield"></i>
+                <span id="admin-email-label">Admin</span>
+                <button id="admin-logout-btn" class="text-rose-600 hover:underline font-bold ml-1">Logout</button>
+            </div>
+        </div>
+
+        <!-- Notifikasi Reset / Omset Otomatis Saat Ganti Hari -->
+        <div id="daily-reset-banner" class="hidden mb-4 bg-emerald-600 text-white px-4 py-3 rounded-xl shadow-md flex items-center justify-between">
+            <div class="flex items-center gap-3 text-sm font-medium">
+                <i class="fa-solid fa-rotate text-lg"></i>
+                <span id="daily-reset-message">Hari baru dimulai! Data penjualan & nomor antrian telah direset otomatis.</span>
+            </div>
+            <button id="close-reset-banner-btn" class="text-white/80 hover:text-white text-xl leading-none font-bold px-2">&times;</button>
+        </div>
+
+        <!-- Header -->
+        <header class="bg-white rounded-xl shadow-md mb-6 relative">
+            <img src="https://sheiloman.github.io/ayeshamart/logobaruA.jpg" alt="Logo Martabak Ayesha" class="w-full h-auto rounded-xl">
+            <button id="fullscreen-btn" class="absolute top-0 right-0 h-full px-5 text-slate-400 hover:text-blue-600 transition-colors text-xl">
+                <i class="fa-solid fa-expand"></i>
+            </button>
+        </header>
+
+        <!-- Navigation Tabs -->
+        <div class="mb-6 bg-white rounded-lg shadow-sm">
+            <nav class="flex">
+                <button data-page="cashier" class="nav-tab flex-1 py-3 px-2 md:px-4 text-center border-b-4 border-transparent transition-colors text-sm md:text-base">
+                    <i class="fa-solid fa-cash-register mr-1 md:mr-2"></i>Pesanan
+                </button>
+                <button data-page="queue" class="nav-tab flex-1 py-3 px-2 md:px-4 text-center border-b-4 border-transparent transition-colors relative text-sm md:text-base">
+                    <i class="fa-solid fa-users-viewfinder mr-1 md:mr-2"></i>Antrian
+                    <span id="queue-nav-badge" class="absolute top-1 right-1 md:right-2 bg-red-500 text-white text-xs font-bold rounded-full h-5 w-5 flex items-center justify-center hidden">0</span>
+                </button>
+                <button data-page="sales" class="nav-tab flex-1 py-3 px-2 md:px-4 text-center border-b-4 border-transparent transition-colors text-sm md:text-base">
+                    <i class="fa-solid fa-chart-line mr-1 md:mr-2"></i>Laporan
+                </button>
+                <button data-page="bookkeeping" class="nav-tab flex-1 py-3 px-2 md:px-4 text-center border-b-4 border-transparent transition-colors text-sm md:text-base">
+                    <i class="fa-solid fa-lock mr-1 text-xs text-slate-400" id="bk-lock-icon"></i>Pembukuan
+                </button>
+            </nav>
+        </div>
+
+        <!-- Main Content Area -->
+        <div id="page-content">
+            <!-- Cashier Page -->
+            <div id="page-cashier">
+                <main class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+                    <div id="menu-section" class="lg:col-span-2">
+                        <div class="bg-white p-6 rounded-xl shadow-md">
+                            <div class="mb-8">
+                                <h3 class="text-xl font-bold mb-4 text-slate-700 border-b-2 border-pink-200 pb-2">
+                                    <i class="fa-solid fa-stroopwafel text-pink-500"></i> Terang Bulan
+                                </h3>
+                                <div id="menu-manis-container" class="grid grid-cols-1 md:grid-cols-2 gap-3"></div>
+                            </div>
+                            <div>
+                                <h3 class="text-xl font-bold mb-4 text-slate-700 border-b-2 border-orange-200 pb-2">
+                                    <i class="fa-solid fa-egg text-yellow-500"></i> Martabak Telur
+                                </h3>
+                                <div id="menu-telur-container" class="grid grid-cols-1 md:grid-cols-2 gap-3"></div>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="lg:col-span-1">
+                        <div class="bg-white p-6 rounded-xl shadow-md sticky top-4">
+                            <h2 class="text-2xl font-semibold mb-4 border-b pb-2">Pesanan Saat Ini</h2>
+                            
+                            <!-- Status Info Edit Antrian / Struk -->
+                            <div id="edit-mode-indicator" class="hidden mb-3 bg-yellow-100 border border-yellow-300 text-yellow-800 text-xs font-semibold px-3 py-2 rounded-lg flex justify-between items-center">
+                                <span><i class="fa-solid fa-pencil mr-1"></i> Mengedit <span id="edit-type-text">Nomor</span> #<span id="edit-id-text">0</span></span>
+                                <button id="cancel-edit-btn" class="text-slate-500 hover:text-red-600 font-bold">Batal</button>
+                            </div>
+
+                            <div class="flex gap-2 mb-4">
+                                <button id="type-offline-btn" class="order-type-btn active-offline flex-1 py-2 rounded-lg border border-slate-300 font-medium transition-all text-sm flex items-center justify-center gap-1">
+                                    <i class="fa-solid fa-shop"></i> Langsung
+                                </button>
+                                <button id="type-online-btn" class="order-type-btn flex-1 py-2 rounded-lg border border-slate-300 font-medium transition-all text-sm flex items-center justify-center gap-1">
+                                    <i class="fa-solid fa-globe"></i> Online (+5%)
+                                </button>
+                            </div>
+
+                            <div id="order-list" class="space-y-2 min-h-[180px] max-h-[400px] overflow-y-auto pr-2">
+                               <p class="text-slate-500 text-center py-10">Belum ada pesanan.</p>
+                            </div>
+                            
+                            <div class="mt-4 pt-4 border-t border-dashed space-y-1.5 text-sm text-slate-600">
+                                <div class="flex justify-between">
+                                    <span>Subtotal</span>
+                                    <span id="subtotal-val">Rp 0</span>
+                                </div>
+                                <div id="online-fee-row" class="flex justify-between text-blue-600 hidden">
+                                    <span>Biaya Online (5%)</span>
+                                    <span id="online-fee-val">Rp 0</span>
+                                </div>
+                            </div>
+
+                            <div class="mt-3 pt-3 border-t-2 border-solid">
+                                <div class="flex justify-between text-xl font-bold text-blue-700">
+                                    <span>Total</span>
+                                    <span id="total">Rp 0</span>
+                                </div>
+                            </div>
+                            <div class="mt-6">
+                                <button id="queue-order-btn" class="w-full bg-blue-600 text-white font-bold py-3 rounded-lg hover:bg-blue-700 transition-colors shadow disabled:bg-slate-400 disabled:cursor-not-allowed text-lg">
+                                    <i class="fa-solid fa-plus-circle mr-2"></i>Simpan Ke Antrian
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                </main>
+            </div>
+            
+            <!-- Queue Page -->
+            <div id="page-queue" class="hidden">
+                 <div class="bg-white p-6 rounded-xl shadow-md">
+                    <h3 class="text-2xl font-bold mb-4 text-center">
+                        Antrian Pesanan 
+                        <span id="queue-count" class="bg-blue-500 text-white rounded-full px-3 py-1 text-lg ml-2">0</span>
+                    </h3>
+                    <div id="queue-container" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+                        <p class="text-slate-500 text-center py-10 md:col-span-2 lg:col-span-3">Tidak ada pesanan dalam antrian.</p>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- Sales Page (Laporan) -->
+            <div id="page-sales" class="hidden">
+                 <div class="bg-white p-6 rounded-xl shadow-md">
+                    <h3 class="text-2xl font-bold mb-4 text-center">Ringkasan Penjualan</h3>
+                    
+                    <div class="grid grid-cols-1 md:grid-cols-3 gap-4 mb-6 text-center">
+                        <div class="bg-blue-100 p-4 rounded-lg">
+                            <h4 class="text-base font-semibold text-blue-800">Total Pendapatan (Kotor)</h4>
+                            <p id="total-revenue-all" class="text-xl font-bold text-blue-900">Rp 0</p>
+                        </div>
+                        <div class="bg-indigo-100 p-4 rounded-lg border border-indigo-200">
+                            <h4 class="text-base font-semibold text-indigo-800"><i class="fa-solid fa-globe mr-1"></i> Total Fee Online</h4>
+                            <p id="total-online-fee-all" class="text-xl font-bold text-indigo-900">Rp 0</p>
+                        </div>
+                        <div class="bg-green-100 p-4 rounded-lg">
+                            <h4 class="text-base font-semibold text-green-800">Total Transaksi</h4>
+                            <p id="total-transactions-all" class="text-xl font-bold text-green-900">0</p>
+                        </div>
+                    </div>
+                    
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-6 mb-8">
+                        <div class="bg-pink-50 p-4 rounded-lg border border-pink-200">
+                            <h4 class="text-lg font-semibold text-pink-800 mb-2 border-b border-pink-200 pb-2"><i class="fa-solid fa-stroopwafel mr-2"></i>Rincian Terang Bulan</h4>
+                            <div id="manis-details-list" class="space-y-2 text-pink-900 text-sm"></div>
+                            <div id="manis-total-revenue-container" class="border-t border-pink-200 mt-2 pt-2 flex justify-between font-bold text-pink-800">
+                                <span>Total Omzet Menu:</span>
+                                <span id="manis-total-revenue">Rp 0</span>
+                            </div>
+                        </div>
+                         <div class="bg-orange-50 p-4 rounded-lg border border-orange-200">
+                            <h4 class="text-lg font-semibold text-orange-800 mb-2 border-b border-orange-200 pb-2"><i class="fa-solid fa-egg mr-2"></i>Rincian Martabak Telur</h4>
+                            <div id="telur-details-list" class="space-y-2 text-orange-900 text-sm"></div>
+                             <div id="telur-total-revenue-container" class="border-t border-orange-200 mt-2 pt-2 flex justify-between font-bold text-orange-800">
+                                <span>Total Omzet Menu:</span>
+                                <span id="telur-total-revenue">Rp 0</span>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="flex flex-wrap justify-between items-center gap-2 border-t pt-4">
+                        <h3 class="text-xl font-bold">Riwayat Transaksi</h3>
+                        <span class="text-xs text-slate-500">Reset & catat omset ke Pembukuan berjalan otomatis saat berganti hari.</span>
+                    </div>
+                    <div id="sales-history-container" class="mt-4 space-y-3"></div>
+                 </div>
+            </div>
+
+            <!-- Bookkeeping Page (Pembukuan - Khusus Admin) -->
+            <div id="page-bookkeeping" class="hidden">
+                <div class="bg-white p-6 rounded-xl shadow-md">
+                    <!-- Form Login Admin Jika Belum Terautentikasi -->
+                    <div id="admin-login-panel" class="max-w-md mx-auto py-6">
+                        <div class="text-center mb-5">
+                            <div class="inline-flex h-12 w-12 items-center justify-center rounded-full bg-indigo-100 text-indigo-700 text-xl mb-2">
+                                <i class="fa-solid fa-user-shield"></i>
+                            </div>
+                            <h3 class="text-xl font-bold text-slate-800">Login Admin Pembukuan</h3>
+                            <p class="text-xs text-slate-500 mt-1">Masuk menggunakan akun Firebase Admin untuk melihat & mengelola pembukuan.</p>
+                        </div>
+                        <form id="admin-login-form" class="space-y-3">
+                            <div>
+                                <label for="admin-email-input" class="block text-xs font-semibold text-slate-600 mb-1">Email Admin</label>
+                                <input type="email" id="admin-email-input" required placeholder="admin@contoh.com" class="w-full p-2.5 border border-slate-300 rounded-lg text-sm">
+                            </div>
+                            <div>
+                                <label for="admin-password-input" class="block text-xs font-semibold text-slate-600 mb-1">Password</label>
+                                <input type="password" id="admin-password-input" required placeholder="••••••••" class="w-full p-2.5 border border-slate-300 rounded-lg text-sm">
+                            </div>
+                            <p id="admin-login-error" class="text-xs text-rose-600 font-medium hidden"></p>
+                            <button type="submit" id="admin-login-submit" class="w-full bg-indigo-600 text-white font-bold py-2.5 rounded-lg hover:bg-indigo-700 transition-colors text-sm shadow">
+                                <i class="fa-solid fa-right-to-bracket mr-1.5"></i>Masuk sebagai Admin
+                            </button>
+                        </form>
+                    </div>
+
+                    <!-- Konten Pembukuan Setelah Admin Login -->
+                    <div id="bookkeeping-content" class="hidden">
+                        <div class="flex flex-wrap justify-between items-center gap-3 mb-6">
+                            <h3 class="text-2xl font-bold">Pembukuan</h3>
+                            <div class="flex flex-wrap items-center gap-2">
+                                <div class="flex items-center gap-1.5 bg-slate-100 border border-slate-300 rounded-lg px-2.5 py-1.5">
+                                    <label for="bk-month-filter" class="text-xs font-semibold text-slate-600">Bulan:</label>
+                                    <input type="month" id="bk-month-filter" class="bg-transparent text-xs font-semibold text-slate-800 focus:outline-none">
+                                    <button type="button" id="bk-clear-month-btn" class="text-[11px] bg-white border border-slate-300 hover:bg-slate-200 text-slate-700 font-semibold px-2 py-0.5 rounded transition-colors">
+                                        Semua Bulan
+                                    </button>
+                                </div>
+                                <button type="button" id="print-bookkeeping-btn" class="bg-blue-600 text-white font-bold py-2 px-3.5 rounded-lg hover:bg-blue-700 transition-colors shadow text-xs md:text-sm">
+                                    <i class="fa-solid fa-print mr-1.5"></i>Cetak Pembukuan
+                                </button>
+                            </div>
+                        </div>
+
+                        <!-- Ringkasan Saldo -->
+                        <div class="grid grid-cols-1 md:grid-cols-3 gap-4 mb-8 text-center">
+                            <div class="bg-emerald-100 p-4 rounded-lg border border-emerald-200">
+                                <h4 class="text-sm font-semibold text-emerald-800"><i class="fa-solid fa-arrow-down mr-1"></i> Total Pemasukan (Omset)</h4>
+                                <p id="bk-total-income" class="text-xl font-bold text-emerald-900 mt-1">Rp 0</p>
+                            </div>
+                            <div class="bg-rose-100 p-4 rounded-lg border border-rose-200">
+                                <h4 class="text-sm font-semibold text-rose-800"><i class="fa-solid fa-arrow-up mr-1"></i> Total Pengeluaran</h4>
+                                <p id="bk-total-expense" class="text-xl font-bold text-rose-900 mt-1">Rp 0</p>
+                            </div>
+                            <div class="bg-blue-100 p-4 rounded-lg border border-blue-200">
+                                <h4 class="text-sm font-semibold text-blue-800"><i class="fa-solid fa-wallet mr-1"></i> Saldo / Laba Bersih</h4>
+                                <p id="bk-net-balance" class="text-xl font-bold text-blue-900 mt-1">Rp 0</p>
+                            </div>
+                        </div>
+
+                        <!-- Form Input Pengeluaran -->
+                        <div class="bg-slate-50 p-5 rounded-xl border border-slate-200 mb-8">
+                            <h4 class="text-lg font-bold text-slate-700 mb-4 border-b pb-2">
+                                <i class="fa-solid fa-file-invoice-dollar text-rose-500 mr-2"></i>Catat Pengeluaran
+                            </h4>
+                            <form id="expense-form" class="grid grid-cols-1 md:grid-cols-4 gap-4 items-end">
+                                <div>
+                                    <label for="expense-date" class="block text-xs font-semibold text-slate-600 mb-1">Tanggal</label>
+                                    <input type="date" id="expense-date" required class="w-full p-2.5 border border-slate-300 rounded-lg text-sm bg-white">
+                                </div>
+                                <div>
+                                    <label for="expense-category" class="block text-xs font-semibold text-slate-600 mb-1">Kategori</label>
+                                    <select id="expense-category" class="w-full p-2.5 border border-slate-300 rounded-lg text-sm bg-white">
+                                        <option value="Bahan Baku">Bahan Baku (Tepung, Telur, dll)</option>
+                                        <option value="Toping & Isian">Toping & Isian (Keju, Coklat, Susu)</option>
+                                        <option value="Gas & Kemasan">Gas, Plastik & Kotak</option>
+                                        <option value="Operasional">Operasional & Listrik</option>
+                                        <option value="Lainnya">Lainnya</option>
+                                    </select>
+                                </div>
+                                <div>
+                                    <label for="expense-note" class="block text-xs font-semibold text-slate-600 mb-1">Keterangan</label>
+                                    <input type="text" id="expense-note" placeholder="Contoh: Beli telur 1 ikat" required class="w-full p-2.5 border border-slate-300 rounded-lg text-sm bg-white">
+                                </div>
+                                <div>
+                                    <label for="expense-amount" class="block text-xs font-semibold text-slate-600 mb-1">Nominal (Rp)</label>
+                                    <div class="flex gap-2">
+                                        <input type="number" id="expense-amount" min="1" placeholder="50000" required class="w-full p-2.5 border border-slate-300 rounded-lg text-sm bg-white">
+                                        <button type="submit" class="bg-rose-600 text-white font-bold px-4 py-2.5 rounded-lg hover:bg-rose-700 transition-colors text-sm whitespace-nowrap shadow">
+                                            <i class="fa-solid fa-plus mr-1"></i>Simpan
+                                        </button>
+                                    </div>
+                                </div>
+                            </form>
+                        </div>
+
+                        <!-- Riwayat Pembukuan -->
+                        <div>
+                            <div class="flex flex-wrap justify-between items-center gap-2 mb-4">
+                                <div>
+                                    <h4 class="text-lg font-bold text-slate-700">Riwayat Pemasukan & Pengeluaran</h4>
+                                    <p id="bk-active-period-label" class="text-xs text-slate-500">Periode: Semua Bulan</p>
+                                </div>
+                                <div class="flex gap-2 text-xs">
+                                    <button data-filter="all" class="bk-filter-btn bg-blue-600 text-white px-3 py-1.5 rounded-lg font-semibold">Semua</button>
+                                    <button data-filter="income" class="bk-filter-btn bg-slate-200 text-slate-700 px-3 py-1.5 rounded-lg font-semibold">Pemasukan</button>
+                                    <button data-filter="expense" class="bk-filter-btn bg-slate-200 text-slate-700 px-3 py-1.5 rounded-lg font-semibold">Pengeluaran</button>
+                                </div>
+                            </div>
+                            <div id="bookkeeping-list" class="space-y-3"></div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal Cetak Struk -->
+    <div id="receipt-modal" class="fixed inset-0 bg-black bg-opacity-50 flex justify-center items-center hidden z-50">
+        <div class="bg-white p-6 rounded-lg shadow-xl max-w-sm w-full mx-4 relative">
+            <button id="close-modal-btn" class="absolute top-2 right-3 text-2xl text-slate-500 hover:text-slate-800">&times;</button>
+            <h3 class="text-lg font-bold text-center mb-4">Cetak Struk</h3>
+            <div class="text-center mb-4">
+                <input type="number" id="receipt-cash-paid" placeholder="Uang Tunai (misal: 50 = 50rb)" class="w-full p-2 border border-slate-300 rounded-lg text-center">
+                <p id="cash-helper-text" class="text-center text-slate-500 text-sm mt-1 h-5"></p>
+            </div>
+            <div id="receipt-preview" class="text-sm font-mono bg-slate-100 p-2 rounded max-h-64 overflow-y-auto mb-4"></div>
+            <div class="flex flex-col gap-3">
+                <button id="print-visual-btn" class="w-full bg-blue-600 text-white py-2 rounded-lg hover:bg-blue-700"><i class="fa-solid fa-print mr-2"></i>Cetak Struk</button>
+            </div>
+        </div>
+    </div>
+
+    <iframe id="print-frame" style="display:none;"></iframe>
+
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+        import {
+            getFirestore,
+            collection,
+            doc,
+            setDoc,
+            addDoc,
+            deleteDoc,
+            onSnapshot,
+            getDocs,
+            writeBatch
+        } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+        import {
+            getAuth,
+            signInWithEmailAndPassword,
+            signOut,
+            onAuthStateChanged
+        } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+
+        // --- KONFIGURASI FIREBASE ---
+        // Ganti nilai di bawah ini dengan konfigurasi proyek Firebase Anda
+        const firebaseConfig = {
+            apiKey: "AIzaSyBGfDhWzwKcjkrlnOxw-zr_dQNUzyAeTIQ",
+            authDomain: "kasir-9ff5f.firebaseapp.com",
+            projectId: "kasir-9ff5f",
+            storageBucket: "kasir-9ff5f.firebasestorage.app",
+            messagingSenderId: "1086911424048",
+            appId: "1:1086911424048:web:6c09a0558f6d343278aff5"
+        };
+
+        // --- KONFIGURASI BATAS JAM GANTI HARI ---
+        const DAY_CUTOFF_HOUR = 0;
+
+        // --- DATA ---
+        const menuItems = [
+            { id: 1, name: 'ORIGINAL/SUSU', price: 10000, category: 'manis' }, { id: 2, name: 'KACANG SUSU', price: 15000, category: 'manis' }, { id: 3, name: 'COKLAT SUSU', price: 15000, category: 'manis' }, { id: 4, name: 'COKLAT KACANG SUSU', price: 20000, category: 'manis' }, { id: 5, name: 'KEJU SUSU', price: 20000, category: 'manis' }, { id: 6, name: 'KEJU KACANG SUSU', price: 25000, category: 'manis' }, { id: 7, name: 'KEJU COKLAT SUSU', price: 25000, category: 'manis' }, { id: 8, name: 'KOMPLIT', price: 30000, category: 'manis' }, { id: 9, name: 'TAMBAH TOPING', price: 5000, category: 'manis' },
+            { id: 10, name: 'BIASA', price: 20000, category: 'telur' }, { id: 11, name: 'SPESIAL', price: 40000, category: 'telur' }, { id: 12, name: 'ISTIMEWA', price: 60000, category: 'telur' },
+        ];
+
+        function getOperationalDateKey() {
+            const now = new Date();
+            now.setHours(now.getHours() - DAY_CUTOFF_HOUR);
+            const year = now.getFullYear();
+            const month = String(now.getMonth() + 1).padStart(2, '0');
+            const day = String(now.getDate()).padStart(2, '0');
+            return `${year}-${month}-${day}`;
+        }
+
+        const app = initializeApp(firebaseConfig);
+        const db = getFirestore(app);
+        const auth = getAuth(app);
+
+        const storeMetaRef = doc(db, "storeState", "meta");
+        const salesColRef = collection(db, "salesHistory");
+        const queueColRef = collection(db, "orderQueue");
+        const bookkeepingColRef = collection(db, "bookkeepingEntries");
+
+        let currentUser = null;
+        let unsubscribeBookkeeping = null;
+        let isResettingDaily = false;
+
+        let receiptCounter = 1;
+        let storeLastActiveDate = null;
+        let currentOrder = [];
+        let currentOrderType = 'offline';
+        let editingQueueId = null;
+        let editingReceiptId = null;
+        let orderToPrint = null;
+
+        let salesHistory = [];
+        let orderQueue = [];
+        let bookkeepingEntries = [];
+        let bkFilter = 'all';
+        let bkSelectedMonth = getOperationalDateKey().slice(0, 7);
+
+        // --- DOM ELEMENTS ---
+        const syncStatusBadge = document.getElementById('sync-status-badge');
+        const adminSessionIndicator = document.getElementById('admin-session-indicator');
+        const adminEmailLabel = document.getElementById('admin-email-label');
+        const adminLogoutBtn = document.getElementById('admin-logout-btn');
+        const bkLockIcon = document.getElementById('bk-lock-icon');
+
+        const dailyResetBanner = document.getElementById('daily-reset-banner');
+        const dailyResetMessage = document.getElementById('daily-reset-message');
+        const closeResetBannerBtn = document.getElementById('close-reset-banner-btn');
+
+        const fullscreenBtn = document.getElementById('fullscreen-btn');
+        const navTabs = document.querySelectorAll('.nav-tab');
+        const pageCashier = document.getElementById('page-cashier');
+        const pageSales = document.getElementById('page-sales');
+        const pageQueue = document.getElementById('page-queue');
+        const pageBookkeeping = document.getElementById('page-bookkeeping');
+
+        const menuManisContainer = document.getElementById('menu-manis-container');
+        const menuTelurContainer = document.getElementById('menu-telur-container');
+        const orderList = document.getElementById('order-list');
+        const subtotalValEl = document.getElementById('subtotal-val');
+        const onlineFeeRowEl = document.getElementById('online-fee-row');
+        const onlineFeeValEl = document.getElementById('online-fee-val');
+        const totalEl = document.getElementById('total');
+        const queueOrderBtn = document.getElementById('queue-order-btn');
+        const queueContainer = document.getElementById('queue-container');
+        const queueCountEl = document.getElementById('queue-count');
+        const queueNavBadgeEl = document.getElementById('queue-nav-badge');
+        const salesHistoryContainer = document.getElementById('sales-history-container');
+
+        const editModeIndicator = document.getElementById('edit-mode-indicator');
+        const editTypeText = document.getElementById('edit-type-text');
+        const editIdText = document.getElementById('edit-id-text');
+        const cancelEditBtn = document.getElementById('cancel-edit-btn');
+
+        const totalRevenueAllEl = document.getElementById('total-revenue-all');
+        const totalOnlineFeeAllEl = document.getElementById('total-online-fee-all');
+        const totalTransactionsAllEl = document.getElementById('total-transactions-all');
+        const manisDetailsList = document.getElementById('manis-details-list');
+        const telurDetailsList = document.getElementById('telur-details-list');
+        const manisTotalRevenueEl = document.getElementById('manis-total-revenue');
+        const telurTotalRevenueEl = document.getElementById('telur-total-revenue');
+
+        const receiptModal = document.getElementById('receipt-modal');
+        const closeModalBtn = document.getElementById('close-modal-btn');
+        const receiptPreview = document.getElementById('receipt-preview');
+        const receiptCashPaidEl = document.getElementById('receipt-cash-paid');
+        const cashHelperText = document.getElementById('cash-helper-text');
+        const printVisualBtn = document.getElementById('print-visual-btn');
+
+        const typeOfflineBtn = document.getElementById('type-offline-btn');
+        const typeOnlineBtn = document.getElementById('type-online-btn');
+
+        // Admin Login & Bookkeeping DOM
+        const adminLoginPanel = document.getElementById('admin-login-panel');
+        const adminLoginForm = document.getElementById('admin-login-form');
+        const adminEmailInput = document.getElementById('admin-email-input');
+        const adminPasswordInput = document.getElementById('admin-password-input');
+        const adminLoginError = document.getElementById('admin-login-error');
+        const adminLoginSubmit = document.getElementById('admin-login-submit');
+        const bookkeepingContent = document.getElementById('bookkeeping-content');
+
+        const bkMonthFilterInput = document.getElementById('bk-month-filter');
+        const bkClearMonthBtn = document.getElementById('bk-clear-month-btn');
+        const printBookkeepingBtn = document.getElementById('print-bookkeeping-btn');
+        const bkActivePeriodLabel = document.getElementById('bk-active-period-label');
+        const bkTotalIncomeEl = document.getElementById('bk-total-income');
+        const bkTotalExpenseEl = document.getElementById('bk-total-expense');
+        const bkNetBalanceEl = document.getElementById('bk-net-balance');
+        const expenseForm = document.getElementById('expense-form');
+        const expenseDateInput = document.getElementById('expense-date');
+        const expenseCategoryInput = document.getElementById('expense-category');
+        const expenseNoteInput = document.getElementById('expense-note');
+        const expenseAmountInput = document.getElementById('expense-amount');
+        const bookkeepingListEl = document.getElementById('bookkeeping-list');
+        const bkFilterBtns = document.querySelectorAll('.bk-filter-btn');
+
+        // --- HELPERS ---
+        function setSyncStatus(state, text) {
+            const dot = syncStatusBadge.querySelector('span:first-child');
+            const label = syncStatusBadge.querySelector('span:last-child');
+            dot.className = `h-2.5 w-2.5 rounded-full ${
+                state === 'ok' ? 'bg-emerald-500' : state === 'err' ? 'bg-rose-500' : 'bg-amber-400'
+            }`;
+            label.textContent = text;
+        }
+
+        function formatRupiah(number) {
+            return new Intl.NumberFormat('id-ID', { style: 'currency', currency: 'IDR', minimumFractionDigits: 0 }).format(number || 0);
+        }
+
+        function formatMonthLabel(monthStr) {
+            if (!monthStr) return 'Semua Bulan';
+            const parts = monthStr.split('-');
+            if (parts.length !== 2) return monthStr;
+            const d = new Date(Number(parts[0]), Number(parts[1]) - 1, 1);
+            return d.toLocaleDateString('id-ID', { month: 'long', year: 'numeric' });
+        }
+
+        function showBannerNotification(message) {
+            dailyResetMessage.textContent = message;
+            dailyResetBanner.classList.remove('hidden');
+        }
+
+        closeResetBannerBtn.addEventListener('click', () => {
+            dailyResetBanner.classList.add('hidden');
+        });
+
+        function switchPage(pageId) {
+            pageCashier.classList.toggle('hidden', pageId !== 'cashier');
+            pageSales.classList.toggle('hidden', pageId !== 'sales');
+            pageQueue.classList.toggle('hidden', pageId !== 'queue');
+            pageBookkeeping.classList.toggle('hidden', pageId !== 'bookkeeping');
+            if (pageId === 'sales') renderSalesPage();
+            if (pageId === 'queue') renderQueuePage();
+            if (pageId === 'bookkeeping') renderBookkeepingPage();
+            navTabs.forEach(tab => tab.classList.toggle('active', tab.dataset.page === pageId));
+        }
+
+        function updateQueueBadges() {
+            const queueLength = orderQueue.length;
+            queueCountEl.textContent = queueLength;
+            queueNavBadgeEl.textContent = queueLength;
+            queueNavBadgeEl.classList.toggle('hidden', queueLength === 0);
+        }
+
+        function renderMenuItems() {
+            menuManisContainer.innerHTML = '';
+            menuTelurContainer.innerHTML = '';
+            const bgColor = 'bg-yellow-200', hoverBgColor = 'hover:bg-yellow-300', borderColor = 'border-yellow-300', nameColor = 'text-yellow-800', priceColor = 'text-yellow-900';
+            menuItems.forEach(item => {
+                const menuItemHTML = `<div data-id="${item.id}" class="menu-item-button ${bgColor} ${hoverBgColor} border ${borderColor} rounded-lg p-3 flex flex-row items-center justify-between shadow-sm transition-all cursor-pointer"><span class="font-semibold ${nameColor} text-base leading-tight">${item.name}</span><span class="font-bold ${priceColor} text-md">${formatRupiah(item.price)}</span></div>`;
+                if (item.category === 'manis') menuManisContainer.innerHTML += menuItemHTML;
+                else menuTelurContainer.innerHTML += menuItemHTML;
+            });
+        }
+
+        function renderOrder() {
+            orderList.innerHTML = currentOrder.length === 0 ? '<p class="text-slate-500 text-center py-10">Belum ada pesanan.</p>' : '';
+            currentOrder.forEach(item => {
+                const fullItemName = item.category === 'manis' ? `Terang Bulan ${item.name}` : `Martabak Telur ${item.name}`;
+                orderList.innerHTML += `<div class="flex items-center justify-between text-sm p-2 bg-slate-50 rounded-md"><div><p class="font-semibold">${fullItemName}</p><p class="text-slate-500">${formatRupiah(item.price)}</p></div><div class="flex items-center gap-2"><button data-id="${item.id}" class="decrease-qty-btn bg-slate-200 rounded px-2 py-0.5 hover:bg-slate-300">-</button><span class="font-bold w-5 text-center">${item.quantity}</span><button data-id="${item.id}" class="increase-qty-btn bg-slate-200 rounded px-2 py-0.5 hover:bg-slate-300">+</button><button data-id="${item.id}" class="remove-item-btn text-red-500 hover:text-red-700 ml-2"><i class="fa-solid fa-trash-can"></i></button></div></div>`;
+            });
+
+            if (editingQueueId !== null) {
+                editModeIndicator.classList.remove('hidden');
+                editTypeText.textContent = "Antrian";
+                editIdText.textContent = editingQueueId;
+                queueOrderBtn.textContent = "Simpan Pembaruan Antrian";
+            } else if (editingReceiptId !== null) {
+                editModeIndicator.classList.remove('hidden');
+                editTypeText.textContent = "Struk Terbayar";
+                editIdText.textContent = editingReceiptId;
+                queueOrderBtn.textContent = "Simpan & Cetak Ulang Struk";
+            } else {
+                editModeIndicator.classList.add('hidden');
+                queueOrderBtn.textContent = "Simpan Ke Antrian";
+            }
+
+            updateTotals();
+            updateButtonStates();
+        }
+
+        function updateTotals() {
+            const subtotal = currentOrder.reduce((sum, item) => sum + (item.price * item.quantity), 0);
+            subtotalValEl.textContent = formatRupiah(subtotal);
+
+            let onlineFee = 0;
+            if (currentOrderType === 'online' && subtotal > 0) {
+                onlineFee = Math.round(subtotal * 0.05);
+                onlineFeeRowEl.classList.remove('hidden');
+                onlineFeeValEl.textContent = formatRupiah(onlineFee);
+            } else {
+                onlineFeeRowEl.classList.add('hidden');
+            }
+
+            const finalTotal = subtotal + onlineFee;
+            totalEl.textContent = formatRupiah(finalTotal);
+        }
+
+        function updateButtonStates() {
+            queueOrderBtn.disabled = currentOrder.length === 0;
+        }
+
+        function addToOrder(id) {
+            const item = menuItems.find(i => i.id === id);
+            const existingItem = currentOrder.find(i => i.id === id);
+            if (existingItem) existingItem.quantity++;
+            else currentOrder.push({ ...item, quantity: 1 });
+            renderOrder();
+        }
+
+        function handleQuantityChange(id, change) {
+            const itemInOrder = currentOrder.find(item => item.id === id);
+            if (itemInOrder) {
+                itemInOrder.quantity += change;
+                if (itemInOrder.quantity <= 0) currentOrder = currentOrder.filter(item => item.id !== id);
+            }
+            renderOrder();
+        }
+
+        function setOrderType(type) {
+            currentOrderType = type;
+            if (type === 'offline') {
+                typeOfflineBtn.className = "order-type-btn active-offline flex-1 py-2 rounded-lg border font-medium transition-all text-sm flex items-center justify-center gap-1";
+                typeOnlineBtn.className = "order-type-btn flex-1 py-2 rounded-lg border border-slate-300 font-medium transition-all text-sm flex items-center justify-center gap-1";
+            } else {
+                typeOfflineBtn.className = "order-type-btn flex-1 py-2 rounded-lg border border-slate-300 font-medium transition-all text-sm flex items-center justify-center gap-1";
+                typeOnlineBtn.className = "order-type-btn active-online flex-1 py-2 rounded-lg border font-medium transition-all text-sm flex items-center justify-center gap-1";
+            }
+            updateTotals();
+        }
+
+        async function handleQueueOrder() {
+            if (currentOrder.length === 0) return;
+            const subtotal = currentOrder.reduce((sum, item) => sum + (item.price * item.quantity), 0);
+            const onlineFee = currentOrderType === 'online' ? Math.round(subtotal * 0.05) : 0;
+            const finalTotal = subtotal + onlineFee;
+
+            try {
+                if (editingQueueId !== null) {
+                    const docId = String(editingQueueId);
+                    await setDoc(doc(queueColRef, docId), {
+                        id: Number(editingQueueId),
+                        receiptId: Number(editingQueueId),
+                        items: [...currentOrder],
+                        orderType: currentOrderType,
+                        onlineFee: onlineFee,
+                        totalAmount: finalTotal,
+                        date: Date.now()
+                    }, { merge: true });
+                    editingQueueId = null;
+                    switchPage('queue');
+                } else if (editingReceiptId !== null) {
+                    const recId = Number(editingReceiptId);
+                    orderToPrint = {
+                        id: recId,
+                        receiptId: recId,
+                        items: [...currentOrder],
+                        orderType: currentOrderType,
+                        onlineFee: onlineFee,
+                        totalAmount: finalTotal,
+                        date: Date.now()
+                    };
+                    await setDoc(doc(salesColRef, String(recId)), orderToPrint);
+                    editingReceiptId = null;
+
+                    receiptCashPaidEl.value = '';
+                    cashHelperText.textContent = '';
+                    receiptPreview.innerHTML = `<pre>${generateReceipt('text')}</pre>`;
+                    receiptModal.classList.remove('hidden');
+                    switchPage('sales');
+                } else {
+                    const assignedId = receiptCounter;
+                    const queuedOrder = {
+                        id: assignedId,
+                        receiptId: assignedId,
+                        items: [...currentOrder],
+                        orderType: currentOrderType,
+                        onlineFee: onlineFee,
+                        totalAmount: finalTotal,
+                        date: Date.now()
+                    };
+                    await setDoc(doc(queueColRef, String(assignedId)), queuedOrder);
+                    const nextCounter = assignedId + 1;
+                    receiptCounter = nextCounter;
+                    await setDoc(storeMetaRef, {
+                        receiptCounter: nextCounter,
+                        lastActiveDate: storeLastActiveDate || getOperationalDateKey()
+                    }, { merge: true });
+                    switchPage('queue');
+                }
+
+                currentOrder = [];
+                setOrderType('offline');
+                renderOrder();
+            } catch (err) {
+                console.error("Gagal menyimpan pesanan ke Cloud Firestore:", err);
+                alert("Gagal menyimpan pesanan ke Cloud Firestore. Periksa koneksi & konfigurasi Firebase.");
+            }
+        }
+
+        function renderQueuePage() {
+            updateQueueBadges();
+            queueContainer.innerHTML = orderQueue.length === 0 ? '<p class="text-slate-500 text-center py-10 md:col-span-2 lg:col-span-3">Tidak ada pesanan dalam antrian.</p>' : '';
+            orderQueue.forEach(order => {
+                const orderCard = document.createElement('div');
+                orderCard.className = 'bg-blue-50 border border-blue-200 rounded-lg p-4 flex flex-col justify-between';
+                let itemsHTML = '<ul class="text-sm space-y-1 mb-2">';
+                order.items.forEach(item => {
+                    itemsHTML += `<li class="flex justify-between"><span>${item.quantity}x ${item.name}</span> <span>${formatRupiah(item.price * item.quantity)}</span></li>`;
+                });
+                itemsHTML += '</ul>';
+
+                let feeHTML = '';
+                if (order.onlineFee > 0) {
+                    feeHTML = `<div class="text-xs text-blue-600 flex justify-between border-t border-slate-200 pt-1 mt-1"><span>Fee Online (5%)</span><span>${formatRupiah(order.onlineFee)}</span></div>`;
+                }
+
+                const badgeType = order.orderType === 'online'
+                    ? '<span class="bg-blue-600 text-white text-[10px] uppercase font-bold px-1.5 py-0.5 rounded tracking-wide">Online</span>'
+                    : '<span class="bg-emerald-600 text-white text-[10px] uppercase font-bold px-1.5 py-0.5 rounded tracking-wide">Langsung</span>';
+
+                const qId = order.id || order.receiptId;
+                orderCard.innerHTML = `<div><div class="flex justify-between items-start mb-2 pb-2 border-b"><div><h4 class="font-bold text-lg text-blue-800 leading-tight">Antrian #${qId}</h4><div class="mt-1">${badgeType}</div></div><p class="font-bold text-xl text-blue-700">${formatRupiah(order.totalAmount)}</p></div>${itemsHTML}${feeHTML}</div><div class="flex gap-2 mt-4"><button data-id="${qId}" class="edit-btn w-full bg-yellow-500 text-white font-bold py-2 rounded-lg hover:bg-yellow-600 transition-colors text-sm"><i class="fa-solid fa-pencil"></i> Edit</button><button data-id="${qId}" class="complete-btn w-full bg-green-500 text-white font-bold py-2 rounded-lg hover:bg-green-600 transition-colors text-sm">Selesaikan</button></div>`;
+                queueContainer.appendChild(orderCard);
+            });
+        }
+
+        function handleEditOrder(queueId) {
+            const targetOrder = orderQueue.find(order => Number(order.id) === Number(queueId));
+            if (!targetOrder) {
+                alert("Antrian tidak ditemukan!");
+                return;
+            }
+            currentOrder = [...targetOrder.items];
+            setOrderType(targetOrder.orderType || 'offline');
+
+            editingQueueId = Number(queueId);
+            editingReceiptId = null;
+
+            switchPage('cashier');
+            renderOrder();
+        }
+
+        async function handleCompleteOrder(queueId) {
+            const completedOrder = orderQueue.find(order => Number(order.id) === Number(queueId));
+            if (!completedOrder) return;
+
+            try {
+                const docId = String(completedOrder.id || completedOrder.receiptId);
+                orderToPrint = { ...completedOrder, date: completedOrder.date || Date.now() };
+                await setDoc(doc(salesColRef, docId), orderToPrint);
+                await deleteDoc(doc(queueColRef, docId));
+
+                receiptCashPaidEl.value = '';
+                cashHelperText.textContent = '';
+                receiptPreview.innerHTML = `<pre>${generateReceipt('text')}</pre>`;
+                receiptModal.classList.remove('hidden');
+            } catch (err) {
+                console.error("Gagal menyelesaikan antrian:", err);
+                alert("Gagal memproses transaksi ke Cloud Firestore.");
+            }
+        }
+
+        function renderSalesPage() {
+            const itemSalesDetails = {};
+            let totalRevenue = 0, manisRevenue = 0, telurRevenue = 0, totalOnlineFee = 0;
+
+            salesHistory.forEach(sale => {
+                totalRevenue += sale.totalAmount || 0;
+                totalOnlineFee += sale.onlineFee || 0;
+
+                (sale.items || []).forEach(item => {
+                    const itemTotal = item.price * item.quantity;
+                    if (!itemSalesDetails[item.name]) {
+                        itemSalesDetails[item.name] = { quantity: 0, revenue: 0, category: item.category };
+                    }
+                    itemSalesDetails[item.name].quantity += item.quantity;
+                    itemSalesDetails[item.name].revenue += itemTotal;
+
+                    if (item.category === 'manis') manisRevenue += itemTotal;
+                    else if (item.category === 'telur') telurRevenue += itemTotal;
+                });
+            });
+
+            totalRevenueAllEl.textContent = formatRupiah(totalRevenue);
+            totalOnlineFeeAllEl.textContent = formatRupiah(totalOnlineFee);
+            totalTransactionsAllEl.textContent = salesHistory.length;
+
+            manisTotalRevenueEl.textContent = formatRupiah(manisRevenue);
+            telurTotalRevenueEl.textContent = formatRupiah(telurRevenue);
+
+            manisDetailsList.innerHTML = '';
+            telurDetailsList.innerHTML = '';
+
+            const sortedItems = Object.entries(itemSalesDetails).sort((a, b) => b[1].quantity - a[1].quantity);
+            let manisCount = 0, telurCount = 0;
+
+            sortedItems.forEach(([name, details]) => {
+                const detailHTML = `<div class="flex justify-between items-center"><span>${name}</span><div class="text-right"><span class="font-bold">${details.quantity} porsi</span><span class="text-xs block text-slate-500">${formatRupiah(details.revenue)}</span></div></div>`;
+                if (details.category === 'manis') { manisDetailsList.innerHTML += detailHTML; manisCount++; }
+                else if (details.category === 'telur') { telurDetailsList.innerHTML += detailHTML; telurCount++; }
+            });
+
+            if (manisCount === 0) manisDetailsList.innerHTML = '<p class="text-center text-slate-500 py-3">Belum ada penjualan.</p>';
+            if (telurCount === 0) telurDetailsList.innerHTML = '<p class="text-center text-slate-500 py-3">Belum ada penjualan.</p>';
+
+            salesHistoryContainer.innerHTML = salesHistory.length === 0 ? '<p class="text-slate-500 text-center py-10">Belum ada riwayat penjualan.</p>' : '';
+            [...salesHistory].reverse().forEach(sale => {
+                const saleDate = new Date(sale.date);
+                const formattedDate = !isNaN(saleDate) ? `${saleDate.toLocaleDateString('id-ID')}, ${saleDate.toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' })}` : 'Waktu tidak tercatat';
+
+                const badgeType = sale.orderType === 'online'
+                    ? '<span class="bg-blue-100 text-blue-800 text-[10px] uppercase font-bold px-1.5 py-0.5 rounded border border-blue-200 tracking-wide">Online</span>'
+                    : '<span class="bg-emerald-100 text-emerald-800 text-[10px] uppercase font-bold px-1.5 py-0.5 rounded border border-emerald-200 tracking-wide">Langsung</span>';
+
+                const saleCard = document.createElement('div');
+                saleCard.className = 'border border-yellow-300 bg-yellow-50 rounded-lg p-4';
+
+                const rId = sale.receiptId || sale.id;
+                saleCard.innerHTML = `<div class="flex justify-between items-start"><div><p class="font-bold text-lg text-yellow-800 leading-tight">Struk #${rId}</p><div class="mt-1 mb-1.5">${badgeType}</div><p class="text-xs text-yellow-700">${formattedDate}</p></div><p class="font-bold text-xl text-yellow-900">${formatRupiah(sale.totalAmount)}</p></div><div class="sale-details mt-3 pt-3 border-t border-yellow-200 text-sm space-y-1"></div><div class="flex gap-2 mt-2"><button data-receipt-id="${rId}" class="edit-history-btn w-full bg-yellow-500 text-white font-bold py-1 px-2 rounded-lg hover:bg-yellow-600 transition-colors text-xs"><i class="fa-solid fa-pencil mr-1"></i> Edit</button><button data-receipt-id="${rId}" class="reprint-btn w-full bg-blue-500 text-white font-bold py-1 px-2 rounded-lg hover:bg-blue-600 transition-colors text-xs"><i class="fa-solid fa-print mr-1"></i> Cetak Ulang</button></div>`;
+                const detailsContainer = saleCard.querySelector('.sale-details');
+                (sale.items || []).forEach(item => {
+                    const fullItemName = item.category === 'manis' ? `Terang Bulan ${item.name}` : `Martabak Telur ${item.name}`;
+                    detailsContainer.innerHTML += `<p class="flex justify-between text-yellow-800"><span>${item.quantity}x ${fullItemName}</span> <span>${formatRupiah(item.price * item.quantity)}</span></p>`;
+                });
+                if (sale.onlineFee > 0) {
+                    detailsContainer.innerHTML += `<p class="flex justify-between text-blue-700 font-medium border-t border-yellow-200/60 pt-1 mt-1"><span>Fee Online (5%)</span> <span>${formatRupiah(sale.onlineFee)}</span></p>`;
+                }
+                salesHistoryContainer.appendChild(saleCard);
+            });
+        }
+
+        // --- BOOKKEEPING (ADMIN ONLY) ---
+        function updateAdminUI() {
+            const isAdmin = Boolean(currentUser);
+            bkLockIcon.className = isAdmin
+                ? 'fa-solid fa-lock-open mr-1 text-xs text-emerald-600'
+                : 'fa-solid fa-lock mr-1 text-xs text-slate-400';
+
+            if (isAdmin) {
+                adminSessionIndicator.classList.remove('hidden');
+                adminSessionIndicator.classList.add('inline-flex');
+                adminEmailLabel.textContent = currentUser.email || 'Admin';
+                adminLoginPanel.classList.add('hidden');
+                bookkeepingContent.classList.remove('hidden');
+
+                if (!unsubscribeBookkeeping) {
+                    unsubscribeBookkeeping = onSnapshot(bookkeepingColRef, (snap) => {
+                        bookkeepingEntries = snap.docs.map(d => ({ docId: d.id, ...d.data() }));
+                        if (!pageBookkeeping.classList.contains('hidden')) renderBookkeepingPage();
+                    }, (err) => {
+                        console.error("Error listening bookkeeping:", err);
+                    });
+                }
+            } else {
+                adminSessionIndicator.classList.add('hidden');
+                adminSessionIndicator.classList.remove('inline-flex');
+                adminLoginPanel.classList.remove('hidden');
+                bookkeepingContent.classList.add('hidden');
+                bookkeepingEntries = [];
+
+                if (unsubscribeBookkeeping) {
+                    unsubscribeBookkeeping();
+                    unsubscribeBookkeeping = null;
+                }
+            }
+        }
+
+        function getMonthFilteredBookkeeping() {
+            return bookkeepingEntries.filter(entry => {
+                if (!bkSelectedMonth) return true;
+                return (entry.date || '').startsWith(bkSelectedMonth);
+            });
+        }
+
+        function renderBookkeepingPage() {
+            if (!currentUser) return;
+
+            if (!expenseDateInput.value) {
+                expenseDateInput.value = getOperationalDateKey();
+            }
+            if (bkMonthFilterInput.value !== bkSelectedMonth) {
+                bkMonthFilterInput.value = bkSelectedMonth;
+            }
+
+            const periodEntries = getMonthFilteredBookkeeping();
+            const monthLabel = formatMonthLabel(bkSelectedMonth);
+            const typeLabel = bkFilter === 'all' ? 'Semua Jenis' : (bkFilter === 'income' ? 'Pemasukan' : 'Pengeluaran');
+            bkActivePeriodLabel.textContent = `Periode: ${monthLabel} (${typeLabel})`;
+
+            let totalIncome = 0;
+            let totalExpense = 0;
+
+            periodEntries.forEach(entry => {
+                if (entry.type === 'income') totalIncome += Number(entry.amount) || 0;
+                else if (entry.type === 'expense') totalExpense += Number(entry.amount) || 0;
+            });
+
+            const netBalance = totalIncome - totalExpense;
+            bkTotalIncomeEl.textContent = formatRupiah(totalIncome);
+            bkTotalExpenseEl.textContent = formatRupiah(totalExpense);
+            bkNetBalanceEl.textContent = formatRupiah(netBalance);
+            bkNetBalanceEl.className = `text-xl font-bold mt-1 ${netBalance >= 0 ? 'text-blue-900' : 'text-rose-700'}`;
+
+            const filteredEntries = periodEntries
+                .filter(entry => bkFilter === 'all' || entry.type === bkFilter)
+                .sort((a, b) => (b.date || '').localeCompare(a.date || '') || (b.createdAt || 0) - (a.createdAt || 0));
+
+            if (filteredEntries.length === 0) {
+                bookkeepingListEl.innerHTML = `<p class="text-slate-500 text-center py-8">Belum ada catatan pembukuan untuk ${monthLabel}.</p>`;
+                return;
+            }
+
+            bookkeepingListEl.innerHTML = '';
+            filteredEntries.forEach(entry => {
+                const isIncome = entry.type === 'income';
+                const cardClass = isIncome ? 'bg-emerald-50 border-emerald-200' : 'bg-rose-50 border-rose-200';
+                const badgeClass = isIncome ? 'bg-emerald-600 text-white' : 'bg-rose-600 text-white';
+                const amountClass = isIncome ? 'text-emerald-800' : 'text-rose-800';
+                const sign = isIncome ? '+' : '-';
+
+                const row = document.createElement('div');
+                row.className = `border ${cardClass} rounded-lg p-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-2`;
+                row.innerHTML = `
+                    <div>
+                        <div class="flex items-center gap-2 mb-1">
+                            <span class="${badgeClass} text-[10px] uppercase font-bold px-2 py-0.5 rounded">${isIncome ? 'Pemasukan' : 'Pengeluaran'}</span>
+                            <span class="text-xs font-semibold text-slate-600">${entry.date}</span>
+                            <span class="text-xs bg-white/80 border border-slate-200 px-2 py-0.5 rounded text-slate-700">${entry.category}</span>
+                        </div>
+                        <p class="text-sm font-medium text-slate-800">${entry.note}</p>
+                    </div>
+                    <div class="flex items-center justify-between sm:justify-end gap-3">
+                        <span class="font-bold text-base ${amountClass}">${sign} ${formatRupiah(entry.amount)}</span>
+                        <button data-bk-doc-id="${entry.docId}" class="delete-bk-btn text-slate-400 hover:text-red-600 transition-colors px-2 py-1" title="Hapus catatan">
+                            <i class="fa-solid fa-trash-can"></i>
+                        </button>
+                    </div>
+                `;
+                bookkeepingListEl.appendChild(row);
+            });
+        }
+
+        function printBookkeepingReport() {
+            const periodEntries = getMonthFilteredBookkeeping();
+            const filteredEntries = periodEntries
+                .filter(entry => bkFilter === 'all' || entry.type === bkFilter)
+                .sort((a, b) => (a.date || '').localeCompare(b.date || '') || (a.createdAt || 0) - (b.createdAt || 0));
+
+            let totalIncome = 0;
+            let totalExpense = 0;
+            periodEntries.forEach(entry => {
+                if (entry.type === 'income') totalIncome += Number(entry.amount) || 0;
+                else if (entry.type === 'expense') totalExpense += Number(entry.amount) || 0;
+            });
+            const netBalance = totalIncome - totalExpense;
+            const monthLabel = formatMonthLabel(bkSelectedMonth);
+            const typeLabel = bkFilter === 'all' ? 'Semua' : (bkFilter === 'income' ? 'Pemasukan' : 'Pengeluaran');
+
+            let rowsHtml = '';
+            if (filteredEntries.length === 0) {
+                rowsHtml = '<tr><td colspan="5" style="text-align:center; padding:12px;">Tidak ada data untuk periode ini.</td></tr>';
+            } else {
+                filteredEntries.forEach(entry => {
+                    const isIncome = entry.type === 'income';
+                    const sign = isIncome ? '+' : '-';
+                    rowsHtml += `
+                        <tr>
+                            <td>${entry.date || '-'}</td>
+                            <td>${isIncome ? 'Pemasukan' : 'Pengeluaran'}</td>
+                            <td>${entry.category || '-'}</td>
+                            <td>${entry.note || '-'}</td>
+                            <td style="text-align:right; font-weight:bold;">${sign} ${formatRupiah(entry.amount)}</td>
+                        </tr>
+                    `;
+                });
+            }
+
+            const html = `
+                <html>
+                <head>
+                    <title>Pembukuan Martabak Ayesha</title>
+                    <style>
+                        body { font-family: Arial, sans-serif; font-size: 12px; color: #1e293b; padding: 20px; }
+                        h1 { margin: 0 0 4px 0; font-size: 18px; }
+                        .meta { color: #475569; margin-bottom: 16px; font-size: 11px; }
+                        .summary { display: flex; gap: 12px; margin-bottom: 16px; }
+                        .box { flex: 1; border: 1px solid #cbd5e1; border-radius: 6px; padding: 10px; }
+                        .box-title { font-size: 10px; text-transform: uppercase; color: #64748b; margin-bottom: 4px; }
+                        .box-val { font-size: 14px; font-weight: bold; }
+                        table { width: 100%; border-collapse: collapse; margin-top: 8px; }
+                        th, td { border: 1px solid #cbd5e1; padding: 7px 8px; text-align: left; }
+                        th { background: #f1f5f9; font-size: 11px; }
+                        .footer { margin-top: 16px; font-size: 10px; color: #64748b; text-align: right; }
+                    </style>
+                </head>
+                <body>
+                    <h1>Laporan Pembukuan — Martabak Ayesha</h1>
+                    <div class="meta">Periode: <strong>${monthLabel}</strong> | Filter Jenis: <strong>${typeLabel}</strong></div>
+                    <div class="summary">
+                        <div class="box">
+                            <div class="box-title">Total Pemasukan</div>
+                            <div class="box-val">${formatRupiah(totalIncome)}</div>
+                        </div>
+                        <div class="box">
+                            <div class="box-title">Total Pengeluaran</div>
+                            <div class="box-val">${formatRupiah(totalExpense)}</div>
+                        </div>
+                        <div class="box">
+                            <div class="box-title">Saldo / Laba Bersih</div>
+                            <div class="box-val">${formatRupiah(netBalance)}</div>
+                        </div>
+                    </div>
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>Tanggal</th>
+                                <th>Jenis</th>
+                                <th>Kategori</th>
+                                <th>Keterangan</th>
+                                <th style="text-align:right;">Nominal</th>
+                            </tr>
+                        </thead>
+                        <tbody>${rowsHtml}</tbody>
+                    </table>
+                    <div class="footer">Dicetak pada: ${new Date().toLocaleString('id-ID')}</div>
+                </body>
+                </html>
+            `;
+
+            const printFrame = document.getElementById('print-frame');
+            const frameDoc = printFrame.contentWindow.document;
+            frameDoc.open();
+            frameDoc.write(html);
+            frameDoc.close();
+            setTimeout(() => {
+                try {
+                    printFrame.contentWindow.focus();
+                    printFrame.contentWindow.print();
+                } catch (e) {
+                    console.error("Print bookkeeping failed:", e);
+                }
+            }, 250);
+        }
+
+        // --- OTOMATIS SAAT BERGANTI HARI: SIMPAN OMSET KE PEMBUKUAN & HAPUS RIWAYAT KASIR ---
+        async function checkOperationalDayChange(metaDateKey) {
+            const currentDayKey = getOperationalDateKey();
+            if (!metaDateKey) {
+                await setDoc(storeMetaRef, { lastActiveDate: currentDayKey, receiptCounter: receiptCounter || 1 }, { merge: true });
+                return;
+            }
+            if (metaDateKey === currentDayKey || isResettingDaily) return;
+
+            isResettingDaily = true;
+            try {
+                const salesSnap = await getDocs(salesColRef);
+                const queueSnap = await getDocs(queueColRef);
+                const currentSales = salesSnap.docs.map(d => d.data());
+                const totalOmset = currentSales.reduce((sum, s) => sum + (Number(s.totalAmount) || 0), 0);
+                const totalOnlineFee = currentSales.reduce((sum, s) => sum + (Number(s.onlineFee) || 0), 0);
+
+                let omsetSaved = false;
+                if (totalOmset > 0 && currentUser) {
+                    await addDoc(bookkeepingColRef, {
+                        type: 'income',
+                        date: metaDateKey,
+                        category: 'Omset Harian',
+                        note: `Omset Otomatis (${currentSales.length} transaksi${totalOnlineFee > 0 ? `, Fee Online: ${formatRupiah(totalOnlineFee)}` : ''})`,
+                        amount: totalOmset,
+                        createdAt: Date.now()
+                    });
+                    omsetSaved = true;
+                }
+
+                const batch = writeBatch(db);
+                salesSnap.docs.forEach(d => batch.delete(d.ref));
+                queueSnap.docs.forEach(d => batch.delete(d.ref));
+                batch.set(storeMetaRef, {
+                    receiptCounter: 1,
+                    lastActiveDate: currentDayKey
+                }, { merge: true });
+
+                await batch.commit();
+                storeLastActiveDate = currentDayKey;
+                receiptCounter = 1;
+
+                if (omsetSaved) {
+                    showBannerNotification(`Hari baru dimulai! Omset ${formatRupiah(totalOmset)} otomatis masuk ke Pembukuan & riwayat transaksi kasir dihapus.`);
+                } else {
+                    showBannerNotification('Hari baru dimulai! Riwayat transaksi kasir & antrian telah direset otomatis.');
+                }
+            } catch (err) {
+                console.error("Gagal memproses ganti hari otomatis:", err);
+            } finally {
+                isResettingDaily = false;
+            }
+        }
+
+        // --- RECEIPT & PRINT ---
+        function generateReceipt(format = 'html') {
+            if (!orderToPrint) return '';
+            const { receiptId, items, totalAmount, orderType, onlineFee } = orderToPrint;
+            const now = new Date();
+            const cashPaidRaw = parseFloat(receiptCashPaidEl.value) || 0;
+            const cashPaid = cashPaidRaw > 0 ? cashPaidRaw * 1000 : 0;
+            const change = cashPaid >= totalAmount ? cashPaid - totalAmount : 0;
+            const divider = '===============================';
+            const header = [ 'Martabak Ayesha', 'Jl. A. Yani, Seberang RC 2', 'WA: 0813-5401-9550' ];
+            const typeText = orderType === 'online' ? 'ONLINE (+5%)' : 'LANGSUNG';
+            const info = [ `Antrian: ${String(receiptId).padStart(2, '0')} [${typeText}]`, `DATE: ${now.toLocaleDateString('id-ID')} ${now.toLocaleTimeString('id-ID')}`, `Martabak telur/MT & Terbul/TB` ];
+
+            const centerText = (text, width = 31) => {
+                const padding = Math.max(0, Math.floor((width - text.length) / 2));
+                return ' '.repeat(padding) + text;
+            };
+
+            if (format === 'html') {
+                let html = `<div class="text-center mb-2"><img src="https://sheiloman.github.io/ayeshamart/LogoG.jpg" alt="Logo Martabak Ayesha" style="width: 100%; height: auto; margin-bottom: 5px;" crossorigin="anonymous"></div><p>${divider.replaceAll('=', '=')}</p><div class="text-center mt-2"><p style="font-size: 18pt;">${info[0]}<p>${info[1]}</p></p><p>${info[2]}</p></div><p>${divider.replaceAll('=', '=')}</p><div style="text-align: center; font-size: 14pt; font-family: 'Arial', sans-serif;">PESANAN FAVORITMU<p>操</p></div>`;
+                items.forEach(item => { html += `<div class="item-div"><p>${item.category === 'manis' ? 'TB' : 'MT'} ${item.name}</p><div class="flex justify-between"><span>${item.quantity}x ${formatRupiah(item.price)}</span><span>${formatRupiah(item.price * item.quantity)}</span></div></div>`; });
+                if (onlineFee > 0) html += `<div class="flex justify-between text-sm"><p>Biaya Online (5%):</p><p>${formatRupiah(onlineFee)}</p></div>`;
+                html += `<p>${divider.replaceAll('=', '~')}</p> <div style="text-align: center; font-size: 20pt; font-family: 'Arial', sans-serif;">Total: ........<span>${formatRupiah(totalAmount)}</span></div>`;
+                if (cashPaid > 0) html += `<div class="flex justify-between"><p>Tunai:</p><p>${formatRupiah(cashPaid)}</p></div><div class="flex justify-between"><p>Kembali:</p><p>${formatRupiah(change)}</p></div>`;
+                html += `<div class="text-center mt-2"><p>操</p><p>Pesan/saran WA: 081354019550</p><p>Tersedia pembayaran "Qris"</p><p>${divider.replaceAll('=', '=')}</p><i><p>"NIKMATILAH HARI"MU DENGAN</p><p>MARTABAK TELUR & TERANG BULAN FAVORITMU, KAMI SIAP MELAYANI"</p></i><p>操</p><p>TERIMA KASIH</p></div>`;
+                return html;
+            } else {
+                let text = header.map(line => centerText(line.toUpperCase())).join('\n') + '\n';
+                text += divider + '\n';
+                text += info.join('\n').toUpperCase() + '\n';
+                text += divider + '\n';
+                items.forEach(item => {
+                    const itemName = `${item.category === 'manis' ? 'TB' : 'MT'} ${item.name}`.toUpperCase();
+                    const priceLine = `${item.quantity}x ${formatRupiah(item.price)}`.padEnd(16) + formatRupiah(item.price * item.quantity).padStart(15);
+                    text += `${itemName}\n${priceLine}\n`;
+                });
+                if (onlineFee > 0) text += 'FEE ONLINE (5%):'.padEnd(16) + formatRupiah(onlineFee).padStart(15) + '\n';
+                text += divider + '\n';
+                text += 'TOTAL:'.padEnd(16) + formatRupiah(totalAmount).padStart(15) + '\n';
+                if (cashPaid > 0) {
+                    text += 'TUNAI:'.padEnd(16) + formatRupiah(cashPaid).padStart(15) + '\n';
+                    text += 'KEMBALI:'.padEnd(16) + formatRupiah(change).padStart(15) + '\n';
+                }
+                text += divider + '\n';
+                text += centerText('TERIMA KASIH') + '\n';
+                return text;
+            }
+        }
+
+        function printContent(content, isPlainText = false) {
+            const printFrame = document.getElementById('print-frame');
+            const frameDoc = printFrame.contentWindow.document;
+            frameDoc.open();
+            if (isPlainText) {
+                frameDoc.write(`<pre style="font-family: 'Courier New', monospace; font-size: 12pt; font-weight: bold;">${content}</pre>`);
+            } else {
+                frameDoc.write(`<html><head><title>Struk</title><style>
+                    body{font-family:'Courier New',monospace;font-size:12pt; font-weight: bold; line-height: 1.2; margin: 0; padding: 0; text-transform: uppercase;}
+                    .receipt-container{max-width:300px;margin:auto;padding:10px;}
+                    .receipt-container p, .receipt-container div { margin: 0; padding: 0; }
+                    .item-div{margin-bottom: 5px;}
+                    .flex{display:flex}
+                    .justify-between{justify-content:space-between}
+                    .text-center{text-align:center}
+                    .mt-2{margin-top:0.5rem}
+                </style></head><body><div class="receipt-container">${content}</div></body></html>`);
+            }
+            frameDoc.close();
+            setTimeout(() => {
+                try {
+                    printFrame.contentWindow.focus();
+                    printFrame.contentWindow.print();
+                } catch (e) { console.error("Print failed:", e); }
+            }, 250);
+        }
+
+        function toggleFullscreen() {
+            const elem = document.documentElement;
+            if (!document.fullscreenElement) {
+                if (elem.requestFullscreen) { elem.requestFullscreen().catch(err => console.error(err)); }
+                else if (elem.webkitRequestFullscreen) { elem.webkitRequestFullscreen(); }
+                else if (elem.msRequestFullscreen) { elem.msRequestFullscreen(); }
+            } else {
+                if (document.exitFullscreen) { document.exitFullscreen(); }
+            }
+        }
+
+        // --- REAL-TIME LISTENERS ---
+        onAuthStateChanged(auth, (user) => {
+            currentUser = user;
+            updateAdminUI();
+            if (!pageBookkeeping.classList.contains('hidden')) {
+                renderBookkeepingPage();
+            }
+        });
+
+        onSnapshot(storeMetaRef, (snap) => {
+            setSyncStatus('ok', 'Terhubung Real-Time (Cloud Firestore)');
+            if (snap.exists()) {
+                const data = snap.data();
+                receiptCounter = Number(data.receiptCounter) || 1;
+                storeLastActiveDate = data.lastActiveDate || null;
+                checkOperationalDayChange(storeLastActiveDate);
+            } else {
+                const todayKey = getOperationalDateKey();
+                storeLastActiveDate = todayKey;
+                receiptCounter = 1;
+                setDoc(storeMetaRef, { lastActiveDate: todayKey, receiptCounter: 1 }, { merge: true }).catch(console.error);
+            }
+        }, (err) => {
+            console.error("Meta listener error:", err);
+            setSyncStatus('err', 'Gagal terhubung ke Cloud Firestore');
+        });
+
+        onSnapshot(queueColRef, (snap) => {
+            orderQueue = snap.docs
+                .map(d => ({ ...d.data(), id: Number(d.data().id || d.id) }))
+                .sort((a, b) => (a.date || 0) - (b.date || 0));
+            updateQueueBadges();
+            if (!pageQueue.classList.contains('hidden')) {
+                renderQueuePage();
+            }
+        }, (err) => {
+            console.error("Queue listener error:", err);
+        });
+
+        onSnapshot(salesColRef, (snap) => {
+            salesHistory = snap.docs
+                .map(d => ({ ...d.data(), receiptId: Number(d.data().receiptId || d.data().id || d.id) }))
+                .sort((a, b) => (a.date || 0) - (b.date || 0));
+            if (!pageSales.classList.contains('hidden')) {
+                renderSalesPage();
+            }
+        }, (err) => {
+            console.error("Sales listener error:", err);
+        });
+
+        // --- EVENT LISTENERS ---
+        fullscreenBtn.addEventListener('click', toggleFullscreen);
+        navTabs.forEach(tab => tab.addEventListener('click', () => switchPage(tab.dataset.page)));
+        typeOfflineBtn.addEventListener('click', () => setOrderType('offline'));
+        typeOnlineBtn.addEventListener('click', () => setOrderType('online'));
+        queueOrderBtn.addEventListener('click', handleQueueOrder);
+
+        document.getElementById('menu-section').addEventListener('click', e => {
+            const card = e.target.closest('.menu-item-button');
+            if (card) addToOrder(parseInt(card.dataset.id));
+        });
+
+        orderList.addEventListener('click', e => {
+            const button = e.target.closest('button');
+            if (!button) return;
+            const id = parseInt(button.dataset.id);
+            if (button.classList.contains('increase-qty-btn')) handleQuantityChange(id, 1);
+            else if (button.classList.contains('decrease-qty-btn')) handleQuantityChange(id, -1);
+            else if (button.classList.contains('remove-item-btn')) { currentOrder = currentOrder.filter(item => item.id !== id); renderOrder(); }
+        });
+
+        cancelEditBtn.addEventListener('click', () => {
+            editingQueueId = null;
+            editingReceiptId = null;
+            currentOrder = [];
+            setOrderType('offline');
+            renderOrder();
+        });
+
+        queueContainer.addEventListener('click', (e) => {
+            const editButton = e.target.closest('.edit-btn');
+            const completeButton = e.target.closest('.complete-btn');
+
+            if (editButton) {
+                const targetId = editButton.getAttribute('data-id');
+                handleEditOrder(targetId);
+            } else if (completeButton) {
+                const targetId = completeButton.getAttribute('data-id');
+                handleCompleteOrder(targetId);
+            }
+        });
+
+        receiptCashPaidEl.addEventListener('input', () => {
+            const rawValue = parseFloat(receiptCashPaidEl.value) || 0;
+            cashHelperText.textContent = rawValue > 0 ? formatRupiah(rawValue * 1000) : '';
+            receiptPreview.innerHTML = `<pre>${generateReceipt('text')}</pre>`;
+        });
+
+        printVisualBtn.addEventListener('click', () => {
+            printContent(generateReceipt('html'));
+            receiptModal.classList.add('hidden');
+        });
+
+        closeModalBtn.addEventListener('click', () => receiptModal.classList.add('hidden'));
+
+        // Admin Auth Events
+        adminLoginForm.addEventListener('submit', async (e) => {
+            e.preventDefault();
+            adminLoginError.classList.add('hidden');
+            adminLoginSubmit.disabled = true;
+            try {
+                await signInWithEmailAndPassword(auth, adminEmailInput.value.trim(), adminPasswordInput.value);
+                adminPasswordInput.value = '';
+            } catch (err) {
+                console.error("Login error:", err);
+                adminLoginError.textContent = "Login gagal. Periksa email dan password admin di Firebase Authentication.";
+                adminLoginError.classList.remove('hidden');
+            } finally {
+                adminLoginSubmit.disabled = false;
+            }
+        });
+
+        adminLogoutBtn.addEventListener('click', async () => {
+            try {
+                await signOut(auth);
+            } catch (err) {
+                console.error("Logout error:", err);
+            }
+        });
+
+        // Bookkeeping Events
+        bkMonthFilterInput.addEventListener('change', (e) => {
+            bkSelectedMonth = e.target.value || '';
+            renderBookkeepingPage();
+        });
+
+        bkClearMonthBtn.addEventListener('click', () => {
+            bkSelectedMonth = '';
+            bkMonthFilterInput.value = '';
+            renderBookkeepingPage();
+        });
+
+        printBookkeepingBtn.addEventListener('click', printBookkeepingReport);
+
+        expenseForm.addEventListener('submit', async (e) => {
+            e.preventDefault();
+            if (!currentUser) return;
+            const amount = parseFloat(expenseAmountInput.value);
+            if (!amount || amount <= 0) return;
+            const entryDate = expenseDateInput.value || getOperationalDateKey();
+
+            try {
+                await addDoc(bookkeepingColRef, {
+                    type: 'expense',
+                    date: entryDate,
+                    category: expenseCategoryInput.value,
+                    note: expenseNoteInput.value.trim(),
+                    amount: amount,
+                    createdAt: Date.now()
+                });
+
+                if (bkSelectedMonth && !entryDate.startsWith(bkSelectedMonth)) {
+                    bkSelectedMonth = entryDate.slice(0, 7);
+                    bkMonthFilterInput.value = bkSelectedMonth;
+                }
+
+                expenseNoteInput.value = '';
+                expenseAmountInput.value = '';
+            } catch (err) {
+                console.error("Gagal menambah pengeluaran:", err);
+                alert("Gagal menyimpan pengeluaran ke Cloud Firestore.");
+            }
+        });
+
+        bkFilterBtns.forEach(btn => {
+            btn.addEventListener('click', () => {
+                bkFilter = btn.dataset.filter;
+                bkFilterBtns.forEach(b => {
+                    const active = b.dataset.filter === bkFilter;
+                    b.className = active
+                        ? 'bk-filter-btn bg-blue-600 text-white px-3 py-1.5 rounded-lg font-semibold'
+                        : 'bk-filter-btn bg-slate-200 text-slate-700 px-3 py-1.5 rounded-lg font-semibold';
+                });
+                renderBookkeepingPage();
+            });
+        });
+
+        bookkeepingListEl.addEventListener('click', async (e) => {
+            const delBtn = e.target.closest('.delete-bk-btn');
+            if (!delBtn || !currentUser) return;
+            const docId = delBtn.getAttribute('data-bk-doc-id');
+            if (docId && confirm('Hapus catatan pembukuan ini?')) {
+                try {
+                    await deleteDoc(doc(bookkeepingColRef, docId));
+                } catch (err) {
+                    console.error("Gagal menghapus catatan:", err);
+                    alert("Gagal menghapus catatan di Cloud Firestore.");
+                }
+            }
+        });
+
+        salesHistoryContainer.addEventListener('click', async e => {
+            const reprintButton = e.target.closest('.reprint-btn');
+            const editHistoryButton = e.target.closest('.edit-history-btn');
+
+            if (reprintButton) {
+                const receiptId = parseInt(reprintButton.getAttribute('data-receipt-id'));
+                const saleToReprint = salesHistory.find(sale => (Number(sale.receiptId) === receiptId || Number(sale.id) === receiptId));
+                if (saleToReprint) {
+                    orderToPrint = { ...saleToReprint };
+                    receiptCashPaidEl.value = '';
+                    cashHelperText.textContent = '';
+                    receiptPreview.innerHTML = `<pre>${generateReceipt('text')}</pre>`;
+                    receiptModal.classList.remove('hidden');
+                }
+            }
+
+            if (editHistoryButton) {
+                const receiptId = parseInt(editHistoryButton.getAttribute('data-receipt-id'));
+                const saleToEdit = salesHistory.find(sale => (Number(sale.receiptId) === receiptId || Number(sale.id) === receiptId));
+                if (saleToEdit) {
+                    try {
+                        currentOrder = [...saleToEdit.items];
+                        setOrderType(saleToEdit.orderType || 'offline');
+
+                        editingReceiptId = receiptId;
+                        editingQueueId = null;
+
+                        await deleteDoc(doc(salesColRef, String(receiptId)));
+
+                        switchPage('cashier');
+                        renderOrder();
+                    } catch (err) {
+                        console.error("Gagal membuka edit struk:", err);
+                        alert("Gagal memproses edit struk di Cloud Firestore.");
+                    }
+                }
+            }
+        });
+
+        document.addEventListener('visibilitychange', () => {
+            if (!document.hidden && storeLastActiveDate) checkOperationalDayChange(storeLastActiveDate);
+        });
+        window.addEventListener('focus', () => {
+            if (storeLastActiveDate) checkOperationalDayChange(storeLastActiveDate);
+        });
+        setInterval(() => {
+            if (storeLastActiveDate) checkOperationalDayChange(storeLastActiveDate);
+        }, 60000);
+
+        // --- INITIALIZATION ---
+        switchPage('cashier');
+        renderMenuItems();
+        renderOrder();
+        updateQueueBadges();
+    </script>
+</body>
+</html>
