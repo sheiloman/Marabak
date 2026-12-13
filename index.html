@@ -1193,7 +1193,7 @@
                 if (onlineFee > 0) html += `<div class="flex justify-between text-sm"><p>Biaya Online (5%):</p><p>${formatRupiah(onlineFee)}</p></div>`;
                 html += `<p>${divider.replaceAll('=', '~')}</p> <div style="text-align: center; font-size: 20pt; font-family: 'Arial', sans-serif;">Total: ...<span>${formatRupiah(totalAmount)}</span></div>`;
                 if (cashPaid > 0) html += `<div class="flex justify-between"><p>Tunai:</p><p>${formatRupiah(cashPaid)}</p></div><div class="flex justify-between"><p>Kembali:</p><p>${formatRupiah(change)}</p></div>`;
-                html += `<div class="text-center mt-2"><p>*</p><p>${divider.replaceAll('=', '=')}</p><p>Pesan/saran: 081354019550</p><p>Tersedia pembayaran "Qris"</p><p?P. Acil "Martabak Atesha</p><p>${divider.replaceAll('=', '=')}</p><i><p>"NIKMATILAH HARIMU DENGAN</p><p>MARTABAK TELUR & TERANG BULAN FAVORITMU, KAMI SIAP MELAYANI"</p></i><p>*</p><p>TERIMA KASIH</p></div>`;
+                html += `<div class="text-center mt-2"><p>${divider.replaceAll('=', '=')}</p><p>Pesan/saran: 081354019550</p><p>Tersedia pembayaran "Qris"</p><p>P. Acil "Martabak Ayesha"</p><p>${divider.replaceAll('=', '=')}</p><i><p>"NIKMATILAH HARIMU DENGAN</p><p>MARTABAK TELUR & TERANG BULAN FAVORITMU, KAMI SIAP MELAYANI"</p></i><p>*</p><p>TERIMA KASIH</p></div>`;
                 return html;
             } else {
                 let text = header.map(line => centerText(line.toUpperCase())).join('\n') + '\n';
